@@ -6,6 +6,11 @@
             "id": "client_interface_binding",
             "ability": "client.interface",
             "description": "ClientInterface resolves through the container to a scoped Client.",
+            "case": {
+                "id": "client_interface_binding",
+                "ability": "client.interface",
+                "description": "ClientInterface resolves through the container to a scoped Client."
+            },
             "resolved_class": "RyanChandler\\LaravelCloudflareTurnstile\\Client",
             "is_client": true,
             "same_instance": true,
@@ -15,6 +20,11 @@
             "id": "client_interface_shape",
             "ability": "client.interface",
             "description": "ClientInterface declares siteverify(string) and dummy(); Client has a constructor with one string argument.",
+            "case": {
+                "id": "client_interface_shape",
+                "ability": "client.interface",
+                "description": "ClientInterface declares siteverify(string) and dummy(); Client has a constructor with one string argument."
+            },
             "interface_methods": [
                 {
                     "name": "siteverify",
@@ -40,24 +50,70 @@
             "id": "client_dummy_constant",
             "ability": "client.dummy-constant",
             "description": "ClientInterface::RESPONSE_DUMMY_TOKEN is XXXX.DUMMY.TOKEN.XXXX.",
+            "case": {
+                "id": "client_dummy_constant",
+                "ability": "client.dummy-constant",
+                "description": "ClientInterface::RESPONSE_DUMMY_TOKEN is XXXX.DUMMY.TOKEN.XXXX."
+            },
             "constant": "XXXX.DUMMY.TOKEN.XXXX"
         },
         {
             "id": "client_dummy_method",
             "ability": "client.dummy",
             "description": "Client::dummy() returns the interface constant.",
+            "case": {
+                "id": "client_dummy_method",
+                "ability": "client.dummy",
+                "description": "Client::dummy() returns the interface constant."
+            },
             "dummy": "XXXX.DUMMY.TOKEN.XXXX"
         },
         {
             "id": "response_construct_public_fields",
             "ability": "response.construct",
-            "description": "SiteverifyResponse exposes public readonly success and errorCodes.",
-            "dummy": "XXXX.DUMMY.TOKEN.XXXX"
+            "description": "SiteverifyResponse::__construct(bool $success, array $errorCodes) exposes public readonly success and errorCodes.",
+            "case": {
+                "id": "response_construct_public_fields",
+                "ability": "response.construct",
+                "description": "SiteverifyResponse::__construct(bool $success, array $errorCodes) exposes public readonly success and errorCodes."
+            },
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "bad-request",
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "bad-request",
+                    "internal-error"
+                ]
+            },
+            "properties": [
+                {
+                    "name": "success",
+                    "public": true,
+                    "readonly": true
+                },
+                {
+                    "name": "errorCodes",
+                    "public": true,
+                    "readonly": true
+                }
+            ]
         },
         {
             "id": "response_success_factory",
             "ability": "response.success",
             "description": "SiteverifyResponse::success() is true with no codes and serializes to success and error-codes.",
+            "case": {
+                "id": "response_success_factory",
+                "ability": "response.success",
+                "description": "SiteverifyResponse::success() is true with no codes and serializes to success and error-codes.",
+                "op": "response",
+                "factory": "success"
+            },
             "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
             "success": true,
             "error_codes": [],
@@ -71,6 +127,13 @@
             "id": "response_failure_default",
             "ability": "response.failure",
             "description": "SiteverifyResponse::failure() with no codes is false with an empty list.",
+            "case": {
+                "id": "response_failure_default",
+                "ability": "response.failure",
+                "description": "SiteverifyResponse::failure() with no codes is false with an empty list.",
+                "op": "response",
+                "factory": "failure"
+            },
             "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
             "success": false,
             "error_codes": [],
@@ -84,6 +147,17 @@
             "id": "response_failure_with_codes",
             "ability": "response.failure",
             "description": "SiteverifyResponse::failure([...]) keeps the codes in order and toArray() returns both keys.",
+            "case": {
+                "id": "response_failure_with_codes",
+                "ability": "response.failure",
+                "description": "SiteverifyResponse::failure([...]) keeps the codes in order and toArray() returns both keys.",
+                "op": "response",
+                "factory": "failure",
+                "error_codes": [
+                    "bad-request",
+                    "internal-error"
+                ]
+            },
             "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
             "success": false,
             "error_codes": [
@@ -103,6 +177,16 @@
             "id": "response_failure_as_arrayable",
             "ability": "response.to-array",
             "description": "SiteverifyResponse implements Arrayable; toArray() has exactly the keys success and error-codes.",
+            "case": {
+                "id": "response_failure_as_arrayable",
+                "ability": "response.to-array",
+                "description": "SiteverifyResponse implements Arrayable; toArray() has exactly the keys success and error-codes.",
+                "op": "response",
+                "factory": "failure",
+                "error_codes": [
+                    "invalid-input-response"
+                ]
+            },
             "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
             "success": false,
             "error_codes": [

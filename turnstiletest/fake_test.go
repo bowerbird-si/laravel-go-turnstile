@@ -44,13 +44,13 @@ func TestFakeDefaultAndMutuallyExclusiveTransitions(t *testing.T) {
 		t.Fatalf("expire: resp=%v err=%v", resp, err)
 	}
 
-	// Expire -> Pass fixes PHP's state-retention bug.
+	// Expire then Pass passes again.
 	f.Expire().Pass()
 	if resp, err := f.Verify(context.Background(), turnstiletest.DummyToken); err != nil || !resp.Success() {
 		t.Fatalf("Expire().Pass(): resp=%v err=%v", resp, err)
 	}
 
-	// Expire -> Fail fixes PHP's state-retention bug.
+	// Expire then Fail fails with the given codes.
 	f.Expire().Fail(turnstile.BadRequest)
 	if _, err := f.Verify(context.Background(), turnstiletest.DummyToken); !slices.Equal(turnstile.Codes(err), []turnstile.ErrorCode{turnstile.BadRequest}) {
 		t.Fatalf("Expire().Fail(BadRequest): got %v", turnstile.Codes(err))

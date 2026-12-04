@@ -22,7 +22,7 @@ verification paired with application rate limiting.
   and every configured expectation matches (`parse_test.go`, `client_test.go`). Whenever `err != nil`, the
   returned `Response.Success()` is `false` and `VerifyError.Codes()` is non-empty. A nil or zero `*Client`
   fails closed with `ErrMissingSecret` (`[MissingInputSecret]`). Any `success: false` with empty
-  `error-codes` fails closed with `[Unexpected]` rather than PHP's fail-open pass.
+  `error-codes` fails closed with `[Unexpected]`.
 - **Bounded HTTP and safe retries.** Outgoing `siteverify` calls own a cloned transport with an explicit
   connect timeout (`3s` default), drop any cookie jar, and forbid redirects (`http.ErrUseLastResponse`).
   Every call enforces a per-attempt timeout (`5s` default) covering both headers and full body reads, an
@@ -46,7 +46,7 @@ verification paired with application rate limiting.
   without retaining token values. Production startup (`config.Production`) unconditionally rejects
   Cloudflare's documented test keys and `turnstiletest.Fake`.
 - **Input bounds and implicit validation.** `laravelturnstile.ValidationRule` returns `Implicit() == true`
-  so omitting `rule.Required` cannot bypass verification (noting that `go.laravel.com`'s omitted
+  so the check still runs when `rule.Required` is left out (noting that `go.laravel.com`'s omitted
   `validation.Sometimes`, nil optional parent structs, and empty wildcards still skip implicit rules).
   Missing, blank, whitespace/control-wrapped, non-string, or >2048-byte inputs fail cleanly without a
   network call.

@@ -34,8 +34,7 @@ const (
 //
 // Its zero value is ready to use and passes every well-formed token. Pass, Fail,
 // Expire, and Respond are mutually exclusive: the most recent call determines
-// subsequent verification results (fixing PHP's FakeClient::expired()->pass()
-// state retention bug).
+// subsequent verification results.
 //
 // PHP equivalent: RyanChandler\LaravelCloudflareTurnstile\Testing\FakeClient.
 type Fake struct {
@@ -55,7 +54,7 @@ func New() *Fake {
 }
 
 // Pass configures f to pass subsequent well-formed tokens and returns f for chaining.
-// Unlike PHP's FakeClient::pass(), Pass clears any earlier Fail, Expire, or Respond state.
+// Pass replaces an earlier Fail, Expire, or Respond.
 //
 // PHP equivalent: FakeClient::pass().
 func (f *Fake) Pass() *Fake {

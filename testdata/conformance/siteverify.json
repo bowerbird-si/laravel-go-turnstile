@@ -6,6 +6,23 @@
             "id": "siteverify_success_minimal",
             "ability": "client.siteverify.success",
             "description": "HTTP 200 with boolean success true and empty error-codes.",
+            "case": {
+                "id": "siteverify_success_minimal",
+                "ability": "client.siteverify.success",
+                "description": "HTTP 200 with boolean success true and empty error-codes.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "XXXX.DUMMY.TOKEN.XXXX",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -50,6 +67,23 @@
             "id": "siteverify_success_full_metadata",
             "ability": "client.siteverify.success",
             "description": "HTTP 200 with success true and full Cloudflare metadata fields.",
+            "case": {
+                "id": "siteverify_success_full_metadata",
+                "ability": "client.siteverify.success",
+                "description": "HTTP 200 with success true and full Cloudflare metadata fields.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "XXXX.DUMMY.TOKEN.XXXX",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"challenge_ts\":\"2026-12-04T12:00:00.000Z\",\"hostname\":\"example.com\",\"error-codes\":[],\"action\":\"login\",\"cdata\":\"session-123\",\"metadata\":{\"ephemeral_id\":\"x:9f78e0ed210960d7693b167e\"}}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -94,6 +128,23 @@
             "id": "siteverify_failure_invalid_response",
             "ability": "client.siteverify.failure",
             "description": "HTTP 200 with success false and invalid-input-response.",
+            "case": {
+                "id": "siteverify_failure_invalid_response",
+                "ability": "client.siteverify.failure",
+                "description": "HTTP 200 with success false and invalid-input-response.",
+                "config_secret": "2x0000000000000000000000000000000AA",
+                "constructor_secret": "2x0000000000000000000000000000000AA",
+                "token": "bad-token",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"invalid-input-response\"]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -142,6 +193,23 @@
             "id": "siteverify_failure_multiple_codes",
             "ability": "client.siteverify.failure",
             "description": "HTTP 200 with success false and multiple error-codes.",
+            "case": {
+                "id": "siteverify_failure_multiple_codes",
+                "ability": "client.siteverify.failure",
+                "description": "HTTP 200 with success false and multiple error-codes.",
+                "config_secret": "2x0000000000000000000000000000000AA",
+                "constructor_secret": "2x0000000000000000000000000000000AA",
+                "token": "bad-token",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"missing-input-secret\",\"bad-request\"]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -191,7 +259,24 @@
         {
             "id": "siteverify_failure_empty_error_codes",
             "ability": "client.siteverify.failure",
-            "description": "HTTP 200 with success false and empty error-codes array.",
+            "description": "HTTP 200 with success false and an empty error-codes list.",
+            "case": {
+                "id": "siteverify_failure_empty_error_codes",
+                "ability": "client.siteverify.failure",
+                "description": "HTTP 200 with success false and an empty error-codes list.",
+                "config_secret": "2x0000000000000000000000000000000AA",
+                "constructor_secret": "2x0000000000000000000000000000000AA",
+                "token": "bad-token",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -235,7 +320,24 @@
         {
             "id": "siteverify_failure_missing_error_codes",
             "ability": "client.siteverify.failure",
-            "description": "HTTP 200 with success false and omitted error-codes key.",
+            "description": "HTTP 200 with success false and no error-codes key.",
+            "case": {
+                "id": "siteverify_failure_missing_error_codes",
+                "ability": "client.siteverify.failure",
+                "description": "HTTP 200 with success false and no error-codes key.",
+                "config_secret": "2x0000000000000000000000000000000AA",
+                "constructor_secret": "2x0000000000000000000000000000000AA",
+                "token": "bad-token",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -279,7 +381,24 @@
         {
             "id": "siteverify_strict_bool_string_true",
             "ability": "client.siteverify.strict-bool",
-            "description": "String \"true\" for success must not pass.",
+            "description": "HTTP 200 with the string \"true\" as success.",
+            "case": {
+                "id": "siteverify_strict_bool_string_true",
+                "ability": "client.siteverify.strict-bool",
+                "description": "HTTP 200 with the string \"true\" as success.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":\"true\",\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -323,7 +442,24 @@
         {
             "id": "siteverify_strict_bool_int_one",
             "ability": "client.siteverify.strict-bool",
-            "description": "Integer 1 for success must not pass.",
+            "description": "HTTP 200 with the integer 1 as success.",
+            "case": {
+                "id": "siteverify_strict_bool_int_one",
+                "ability": "client.siteverify.strict-bool",
+                "description": "HTTP 200 with the integer 1 as success.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":1,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -367,7 +503,24 @@
         {
             "id": "siteverify_strict_bool_null",
             "ability": "client.siteverify.strict-bool",
-            "description": "Null for success must not pass.",
+            "description": "HTTP 200 with null as success.",
+            "case": {
+                "id": "siteverify_strict_bool_null",
+                "ability": "client.siteverify.strict-bool",
+                "description": "HTTP 200 with null as success.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":null,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -411,7 +564,24 @@
         {
             "id": "siteverify_strict_bool_missing",
             "ability": "client.siteverify.strict-bool",
-            "description": "Missing success field must not pass.",
+            "description": "HTTP 200 without a success key.",
+            "case": {
+                "id": "siteverify_strict_bool_missing",
+                "ability": "client.siteverify.strict-bool",
+                "description": "HTTP 200 without a success key.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -455,7 +625,24 @@
         {
             "id": "siteverify_malformed_json",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with non-JSON body.",
+            "description": "HTTP 200 with a body that is not JSON.",
+            "case": {
+                "id": "siteverify_malformed_json",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with a body that is not JSON.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "text/plain"
+                        },
+                        "body": "not valid json"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -499,7 +686,22 @@
         {
             "id": "siteverify_empty_body_200",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with empty body.",
+            "description": "HTTP 200 with an empty body.",
+            "case": {
+                "id": "siteverify_empty_body_200",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with an empty body.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": [],
+                        "body": ""
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -543,7 +745,24 @@
         {
             "id": "siteverify_scalar_error_codes",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with scalar string error-codes (PHP casts to array).",
+            "description": "HTTP 200 with success false and a string as error-codes.",
+            "case": {
+                "id": "siteverify_scalar_error_codes",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with success false and a string as error-codes.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":\"bad-request\"}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -591,7 +810,24 @@
         {
             "id": "siteverify_object_error_codes",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with JSON object error-codes (PHP casts to array).",
+            "description": "HTTP 200 with success false and a JSON object as error-codes.",
+            "case": {
+                "id": "siteverify_object_error_codes",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with success false and a JSON object as error-codes.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":{\"a\":\"bad-request\"}}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -639,7 +875,24 @@
         {
             "id": "siteverify_http_201",
             "ability": "client.siteverify.fail-closed",
-            "description": "HTTP 201 Created is not 200 OK and fails closed in one attempt.",
+            "description": "HTTP 201 Created with a JSON success body.",
+            "case": {
+                "id": "siteverify_http_201",
+                "ability": "client.siteverify.fail-closed",
+                "description": "HTTP 201 Created with a JSON success body.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 201,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -687,7 +940,24 @@
         {
             "id": "siteverify_http_302",
             "ability": "client.siteverify.fail-closed",
-            "description": "Unfollowed HTTP 302 redirect fails closed in one attempt.",
+            "description": "An HTTP 302 redirect whose Location is on another origin, with nothing after it.",
+            "case": {
+                "id": "siteverify_http_302",
+                "ability": "client.siteverify.fail-closed",
+                "description": "An HTTP 302 redirect whose Location is on another origin, with nothing after it.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 302,
+                        "headers": {
+                            "Location": "https://example.com/redirect"
+                        },
+                        "body": ""
+                    }
+                ]
+            },
             "attempt_count": 18,
             "requests": [
                 {
@@ -1132,7 +1402,38 @@
         {
             "id": "siteverify_http_400",
             "ability": "client.siteverify.retry",
-            "description": "HTTP 400 Bad Request (PHP retries 3 attempts; ports stop after 1 attempt).",
+            "description": "HTTP 400 with a JSON body on every attempt.",
+            "case": {
+                "id": "siteverify_http_400",
+                "ability": "client.siteverify.retry",
+                "description": "HTTP 400 with a JSON body on every attempt.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 400,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"bad-request\"]}"
+                    },
+                    {
+                        "status": 400,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"bad-request\"]}"
+                    },
+                    {
+                        "status": 400,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"bad-request\"]}"
+                    }
+                ]
+            },
             "attempt_count": 3,
             "requests": [
                 {
@@ -1233,6 +1534,28 @@
             "id": "siteverify_http_408_then_200",
             "ability": "client.siteverify.retry",
             "description": "Transient HTTP 408 followed by HTTP 200 succeeds on retry.",
+            "case": {
+                "id": "siteverify_http_408_then_200",
+                "ability": "client.siteverify.retry",
+                "description": "Transient HTTP 408 followed by HTTP 200 succeeds on retry.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 408,
+                        "headers": [],
+                        "body": "timeout"
+                    },
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 2,
             "requests": [
                 {
@@ -1303,6 +1626,28 @@
             "id": "siteverify_http_429_then_200",
             "ability": "client.siteverify.retry",
             "description": "Transient HTTP 429 followed by HTTP 200 succeeds on retry.",
+            "case": {
+                "id": "siteverify_http_429_then_200",
+                "ability": "client.siteverify.retry",
+                "description": "Transient HTTP 429 followed by HTTP 200 succeeds on retry.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 429,
+                        "headers": [],
+                        "body": "rate limited"
+                    },
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 2,
             "requests": [
                 {
@@ -1373,6 +1718,31 @@
             "id": "siteverify_http_500_exhausted",
             "ability": "client.siteverify.fail-closed",
             "description": "Three consecutive HTTP 500 responses fail closed with internal-error.",
+            "case": {
+                "id": "siteverify_http_500_exhausted",
+                "ability": "client.siteverify.fail-closed",
+                "description": "Three consecutive HTTP 500 responses fail closed with internal-error.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 500,
+                        "headers": [],
+                        "body": "error"
+                    },
+                    {
+                        "status": 500,
+                        "headers": [],
+                        "body": "error"
+                    },
+                    {
+                        "status": 500,
+                        "headers": [],
+                        "body": "error"
+                    }
+                ]
+            },
             "attempt_count": 3,
             "requests": [
                 {
@@ -1473,6 +1843,33 @@
             "id": "siteverify_http_500_then_200",
             "ability": "client.siteverify.retry",
             "description": "Two HTTP 500 responses followed by HTTP 200 succeed on the third attempt.",
+            "case": {
+                "id": "siteverify_http_500_then_200",
+                "ability": "client.siteverify.retry",
+                "description": "Two HTTP 500 responses followed by HTTP 200 succeed on the third attempt.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 500,
+                        "headers": [],
+                        "body": "error"
+                    },
+                    {
+                        "status": 500,
+                        "headers": [],
+                        "body": "error"
+                    },
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 3,
             "requests": [
                 {
@@ -1569,6 +1966,25 @@
             "id": "siteverify_connection_error",
             "ability": "client.siteverify.fail-closed",
             "description": "Repeated transport connection failures fail closed with internal-error.",
+            "case": {
+                "id": "siteverify_connection_error",
+                "ability": "client.siteverify.fail-closed",
+                "description": "Repeated transport connection failures fail closed with internal-error.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "connection_error": true
+                    },
+                    {
+                        "connection_error": true
+                    },
+                    {
+                        "connection_error": true
+                    }
+                ]
+            },
             "attempt_count": 3,
             "requests": [
                 {
@@ -1668,7 +2084,24 @@
         {
             "id": "siteverify_constructor_secret_bug",
             "ability": "client.constructor-secret",
-            "description": "PHP ignores Client::__construct($secret) and sends config services.turnstile.secret.",
+            "description": "The constructor argument differs from the configured secret.",
+            "case": {
+                "id": "siteverify_constructor_secret_bug",
+                "ability": "client.constructor-secret",
+                "description": "The constructor argument differs from the configured secret.",
+                "config_secret": "secret-from-config",
+                "constructor_secret": "secret-from-constructor",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1712,7 +2145,24 @@
         {
             "id": "siteverify_missing_config_secret",
             "ability": "config.secret",
-            "description": "Absent services.turnstile.secret in PHP sends null secret; ports fail locally.",
+            "description": "No configured secret, with an empty constructor argument.",
+            "case": {
+                "id": "siteverify_missing_config_secret",
+                "ability": "config.secret",
+                "description": "No configured secret, with an empty constructor argument.",
+                "config_secret": null,
+                "constructor_secret": "",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"missing-input-secret\"]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1761,12 +2211,37 @@
             "id": "siteverify_dummy_token",
             "ability": "client.dummy",
             "description": "Client::dummy() and ClientInterface::RESPONSE_DUMMY_TOKEN return XXXX.DUMMY.TOKEN.XXXX.",
+            "case": {
+                "id": "siteverify_dummy_token",
+                "ability": "client.dummy",
+                "description": "Client::dummy() and ClientInterface::RESPONSE_DUMMY_TOKEN return XXXX.DUMMY.TOKEN.XXXX.",
+                "op": "dummy",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA"
+            },
             "dummy": "XXXX.DUMMY.TOKEN.XXXX"
         },
         {
             "id": "siteverify_http_200_internal_error",
             "ability": "client.siteverify.fail-closed",
             "description": "HTTP 200 with success false and internal-error is a terminal verdict: no HTTP retry.",
+            "case": {
+                "id": "siteverify_http_200_internal_error",
+                "ability": "client.siteverify.fail-closed",
+                "description": "HTTP 200 with success false and internal-error is a terminal verdict: no HTTP retry.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"internal-error\"]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1814,7 +2289,24 @@
         {
             "id": "siteverify_contradictory_success_with_codes",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with success true plus a non-empty error-codes list (undocumented shape).",
+            "description": "HTTP 200 with success true and a non-empty error-codes list.",
+            "case": {
+                "id": "siteverify_contradictory_success_with_codes",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with success true and a non-empty error-codes list.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[\"bad-request\"]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1859,6 +2351,23 @@
             "id": "siteverify_duplicate_success_keys_true",
             "ability": "client.siteverify.malformed-body",
             "description": "HTTP 200 with the success key twice, both true.",
+            "case": {
+                "id": "siteverify_duplicate_success_keys_true",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with the success key twice, both true.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1902,7 +2411,24 @@
         {
             "id": "siteverify_duplicate_success_keys_last_false",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with an escaped duplicate key (\\u0073uccess) whose last value wins in PHP.",
+            "description": "HTTP 200 with an escaped duplicate success key whose last value is false.",
+            "case": {
+                "id": "siteverify_duplicate_success_keys_last_false",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with an escaped duplicate success key whose last value is false.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"\\u0073uccess\":true,\"success\":false,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1946,7 +2472,24 @@
         {
             "id": "siteverify_trailing_json",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with valid JSON followed by trailing data.",
+            "description": "HTTP 200 with JSON followed by trailing data.",
+            "case": {
+                "id": "siteverify_trailing_json",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with JSON followed by trailing data.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]} {\"success\":false}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -1991,6 +2534,23 @@
             "id": "siteverify_json_array_body",
             "ability": "client.siteverify.malformed-body",
             "description": "HTTP 200 with a JSON array instead of an object.",
+            "case": {
+                "id": "siteverify_json_array_body",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with a JSON array instead of an object.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "[{\"success\":true}]"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2035,6 +2595,26 @@
             "id": "siteverify_invalid_utf8_body",
             "ability": "client.siteverify.malformed-body",
             "description": "HTTP 200 with invalid UTF-8 bytes in the body.",
+            "case": {
+                "id": "siteverify_invalid_utf8_body",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with invalid UTF-8 bytes in the body.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body_built": {
+                            "prefix": "{\"success\":true}",
+                            "trailing_hex": "ff"
+                        }
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2079,6 +2659,23 @@
             "id": "siteverify_error_code_non_string",
             "ability": "client.siteverify.malformed-body",
             "description": "HTTP 200 with success false and a non-string error code.",
+            "case": {
+                "id": "siteverify_error_code_non_string",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with success false and a non-string error code.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[123]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2126,7 +2723,24 @@
         {
             "id": "siteverify_wrong_case_key",
             "ability": "client.siteverify.strict-bool",
-            "description": "HTTP 200 with Success capitalized: PHP misses the key and fails open.",
+            "description": "HTTP 200 with the success key capitalized.",
+            "case": {
+                "id": "siteverify_wrong_case_key",
+                "ability": "client.siteverify.strict-bool",
+                "description": "HTTP 200 with the success key capitalized.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"Success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2170,7 +2784,31 @@
         {
             "id": "siteverify_oversized_body",
             "ability": "client.siteverify.malformed-body",
-            "description": "HTTP 200 with a JSON body over 64 KiB.",
+            "description": "HTTP 200 with a JSON success body over 64 KiB.",
+            "case": {
+                "id": "siteverify_oversized_body",
+                "ability": "client.siteverify.malformed-body",
+                "description": "HTTP 200 with a JSON success body over 64 KiB.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body_built": {
+                            "prefix": "{\"success\":true,\"error-codes\":[],\"padding\":\"",
+                            "fill": {
+                                "char": "x",
+                                "count": 65536
+                            },
+                            "suffix": "\"}"
+                        }
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2215,6 +2853,23 @@
             "id": "siteverify_non_empty_metadata_types",
             "ability": "client.siteverify.success",
             "description": "HTTP 200 with success true where optional metadata fields have non-string types.",
+            "case": {
+                "id": "siteverify_non_empty_metadata_types",
+                "ability": "client.siteverify.success",
+                "description": "HTTP 200 with success true where optional metadata fields have non-string types.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[],\"hostname\":123,\"action\":[\"a\"],\"cdata\":null,\"challenge_ts\":true,\"metadata\":\"text\"}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2259,6 +2914,26 @@
             "id": "siteverify_long_token_2048",
             "ability": "client.siteverify.request-format",
             "description": "A 2048-byte token is forwarded unchanged.",
+            "case": {
+                "id": "siteverify_long_token_2048",
+                "ability": "client.siteverify.request-format",
+                "description": "A 2048-byte token is forwarded unchanged.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": {
+                    "repeat": "a",
+                    "count": 2048
+                },
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2302,7 +2977,24 @@
         {
             "id": "siteverify_unicode_token",
             "ability": "client.siteverify.request-format",
-            "description": "A multibyte UTF-8 token is forwarded URL-encoded.",
+            "description": "A token with multibyte UTF-8 characters.",
+            "case": {
+                "id": "siteverify_unicode_token",
+                "ability": "client.siteverify.request-format",
+                "description": "A token with multibyte UTF-8 characters.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tøkén-éè",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2346,7 +3038,24 @@
         {
             "id": "siteverify_empty_token",
             "ability": "client.siteverify.request-format",
-            "description": "An empty token is still sent as the response field.",
+            "description": "An empty token.",
+            "case": {
+                "id": "siteverify_empty_token",
+                "ability": "client.siteverify.request-format",
+                "description": "An empty token.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":false,\"error-codes\":[\"missing-input-response\"]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2394,7 +3103,24 @@
         {
             "id": "siteverify_control_char_token",
             "ability": "client.siteverify.request-format",
-            "description": "A token with control characters is forwarded URL-encoded.",
+            "description": "A token with ASCII control characters.",
+            "case": {
+                "id": "siteverify_control_char_token",
+                "ability": "client.siteverify.request-format",
+                "description": "A token with ASCII control characters.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "a\tb\nc\r\u0000d\u000be",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2438,7 +3164,24 @@
         {
             "id": "siteverify_text_html_content_type",
             "ability": "client.siteverify.success",
-            "description": "HTTP 200 with a valid success body but a text/html Content-Type: PHP does not parse it and fails with no codes.",
+            "description": "HTTP 200 with a JSON success body and a text/html Content-Type.",
+            "case": {
+                "id": "siteverify_text_html_content_type",
+                "ability": "client.siteverify.success",
+                "description": "HTTP 200 with a JSON success body and a text/html Content-Type.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "text/html"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {
@@ -2482,7 +3225,22 @@
         {
             "id": "siteverify_no_content_type",
             "ability": "client.siteverify.success",
-            "description": "HTTP 200 with a valid success body and no Content-Type header: PHP does not parse it.",
+            "description": "HTTP 200 with a JSON success body and no Content-Type header.",
+            "case": {
+                "id": "siteverify_no_content_type",
+                "ability": "client.siteverify.success",
+                "description": "HTTP 200 with a JSON success body and no Content-Type header.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "constructor_secret": "1x0000000000000000000000000000000AA",
+                "token": "tok",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": [],
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "attempt_count": 1,
             "requests": [
                 {

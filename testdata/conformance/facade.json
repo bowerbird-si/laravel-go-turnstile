@@ -6,6 +6,22 @@
             "id": "facade_siteverify_success",
             "ability": "facade.turnstile",
             "description": "Turnstile::siteverify() goes through the container binding to Client.",
+            "case": {
+                "id": "facade_siteverify_success",
+                "ability": "facade.turnstile",
+                "description": "Turnstile::siteverify() goes through the container binding to Client.",
+                "config_secret": "1x0000000000000000000000000000000AA",
+                "token": "XXXX.DUMMY.TOKEN.XXXX",
+                "attempts": [
+                    {
+                        "status": 200,
+                        "headers": {
+                            "Content-Type": "application/json"
+                        },
+                        "body": "{\"success\":true,\"error-codes\":[]}"
+                    }
+                ]
+            },
             "kind": "result",
             "attempt_count": 1,
             "requests": [
@@ -43,15 +59,26 @@
         {
             "id": "facade_dummy",
             "ability": "facade.turnstile",
-            "description": "Turnstile::dummy() returns the dummy token.",
-            "kind": "exception",
-            "class": "TypeError",
-            "message": "RyanChandler\\LaravelCloudflareTurnstile\\Client::__construct(): Argument #1 ($secret) must be of type string, null given"
+            "description": "Turnstile::dummy() through the facade.",
+            "case": {
+                "id": "facade_dummy",
+                "ability": "facade.turnstile",
+                "description": "Turnstile::dummy() through the facade.",
+                "op": "dummy"
+            },
+            "kind": "result",
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX"
         },
         {
             "id": "facade_fake",
             "ability": "facade.turnstile",
             "description": "Turnstile::fake() swaps the binding for a FakeClient that passes.",
+            "case": {
+                "id": "facade_fake",
+                "ability": "facade.turnstile",
+                "description": "Turnstile::fake() swaps the binding for a FakeClient that passes.",
+                "op": "fake"
+            },
             "kind": "result",
             "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
             "implements_fake": true,
@@ -64,6 +91,15 @@
             "id": "facade_fake_fail",
             "ability": "facade.turnstile",
             "description": "Turnstile::fake()->fail() makes the facade fail validation.",
+            "case": {
+                "id": "facade_fake_fail",
+                "ability": "facade.turnstile",
+                "description": "Turnstile::fake()->fail() makes the facade fail validation.",
+                "op": "fake",
+                "steps": [
+                    "fail"
+                ]
+            },
             "kind": "result",
             "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
             "implements_fake": true,
@@ -81,7 +117,14 @@
         {
             "id": "facade_dummy_without_secret",
             "ability": "config.secret",
-            "description": "With no services.turnstile.secret, resolving the client through the facade throws a TypeError.",
+            "description": "Turnstile::dummy() with no services.turnstile.secret configured.",
+            "case": {
+                "id": "facade_dummy_without_secret",
+                "ability": "config.secret",
+                "description": "Turnstile::dummy() with no services.turnstile.secret configured.",
+                "op": "dummy",
+                "config_secret": null
+            },
             "kind": "exception",
             "class": "TypeError",
             "message": "RyanChandler\\LaravelCloudflareTurnstile\\Client::__construct(): Argument #1 ($secret) must be of type string, null given"

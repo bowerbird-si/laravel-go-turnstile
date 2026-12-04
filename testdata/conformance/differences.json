@@ -8,57 +8,77 @@
   "differences": [
     {
       "ability": "client.constructor-secret",
-      "php": "Client::__construct(string $secret) ignores $this->secret and reads config('services.turnstile.secret') on every request.",
+      "php": "Client::__construct(string $secret) stores $secret but never reads it; the request uses config('services.turnstile.secret').",
       "ports": "Use the client's configured or injected secret key."
     },
     {
+      "ability": "config.secret",
+      "php": "With no secret configured, resolving the client through the container throws a TypeError.",
+      "ports": "Fail closed locally with missing-input-secret and no network call."
+    },
+    {
       "ability": "client.siteverify.malformed-body",
-      "php": "HTTP 200 with invalid JSON returns SiteverifyResponse(false, []); scalar or object error-codes are cast with (array).",
-      "ports": "Fail closed with internal-error on malformed JSON, trailing data, duplicate keys, bodies exceeding 64 KiB, or non-array error-codes."
+      "php": "Only success and error-codes are read from the body, loosely: the key must be spelled success, other shapes are cast.",
+      "ports": "Fail closed with internal-error unless the reply is an HTTP 200 JSON object with exactly one boolean success key and an array of string error-codes, within 64 KiB."
+    },
+    {
+      "ability": "client.siteverify.fail-closed",
+      "php": "Redirects are followed, up to five hops and as a GET, and the reply at the end of the chain is trusted.",
+      "ports": "Never follow redirects; fail closed with internal-error."
     },
     {
       "ability": "client.siteverify.retry",
-      "php": "Uses Http::retry(3, 100) with no explicit timeout and retries all non-2xx responses including permanent 4xx.",
-      "ports": "Enforce connect, per-attempt, and outer monotonic total deadlines; make 3 total attempts retrying only transport/timeout errors and HTTP 408, 429, or 5xx; reuse one UUID idempotency_key across retries."
+      "php": "Http::retry(3, 100): three attempts on any non-200 reply or transport error, with the HTTP client's default timeouts.",
+      "ports": "Three attempts within connect, per-attempt and total deadlines, retrying only transport errors and HTTP 408, 429 and 5xx, with one UUID idempotency_key shared by the retries."
+    },
+    {
+      "ability": "client.siteverify.request-format",
+      "php": "Any string is forwarded as the response field, including control characters and multibyte bytes.",
+      "ports": "Reject tokens outside printable ASCII or over 2048 bytes locally with invalid-input-response and no network call."
     },
     {
       "ability": "testing.fake.transitions",
-      "php": "FakeClient::expired() sets a separate $isExpired flag that pass() and fail() do not clear, so expired()->pass() and expired()->fail() still return timeout-or-duplicate.",
-      "ports": "Use mutually exclusive fake states so pass(), fail(), and expired() replace the previous state cleanly."
+      "php": "FakeClient::expired() sets a flag that pass() and fail() do not clear.",
+      "ports": "Use one state, so pass(), fail() and expired() each replace the previous one."
+    },
+    {
+      "ability": "testing.fake.default",
+      "php": "A fresh FakeClient passes an empty token too.",
+      "ports": "Pass, but still reject an empty token before the fake is asked."
     },
     {
       "ability": "rule.validate.empty-error-codes",
-      "php": "Rules\\Turnstile::validate() iterates $response->errorCodes; when success is false and errorCodes is empty, the loop runs zero times and validation passes (fail-open).",
-      "ports": "Fail closed with the unexpected error message whenever verification fails with an empty error-codes list."
+      "php": "The rule reports one failure per error code.",
+      "ports": "Fail closed with the unexpected message whenever verification did not succeed."
     },
     {
       "ability": "rule.validate.missing-blank",
-      "php": "Rules\\Turnstile is non-implicit, so missing or blank values skip validation unless required is also present.",
-      "ports": "Make the validation rule implicit so missing or blank tokens fail closed locally without a network call."
+      "php": "The rule is not implicit, so missing or blank values skip it unless required is also present.",
+      "ports": "Make the rule implicit, so missing or blank tokens fail closed locally without a network call."
     },
     {
       "ability": "rule.validate.invalid-types",
-      "php": "Rules\\Turnstile passes mixed $value directly to siteverify(string), throwing TypeError on null or array, coercing int/bool to string, and forwarding >2048-byte tokens over HTTP.",
-      "ports": "Reject null, non-string, control-character, and >2048-byte values with a clean validation error and no network call."
+      "php": "The value goes to siteverify(string) as is: null and arrays throw a TypeError, scalars are cast, and long strings are forwarded.",
+      "ports": "Reject null, non-string, non-ASCII, control-character and over-2048-byte values with a validation error and no network call."
     },
     {
       "ability": "view.scripts.attributes",
-      "php": "Renders arbitrary Blade attributes verbatim onto <script>, allowing duplicate src/async/defer or event handlers.",
-      "ports": "Enforce a strict per-element attribute allowlist, reserve src/async/defer case-insensitively, escape all values, and inherit the framework CSP nonce."
+      "php": "Renders every attribute on the <script> tag, including a second src or an event handler.",
+      "ports": "Allow a fixed set of attributes, reserve src, async and defer, escape all values, and inherit the framework CSP nonce."
     },
     {
       "ability": "view.widget.attributes",
-      "php": "Renders arbitrary Blade attributes onto <div>, allowing event handlers or overriding data-sitekey.",
-      "ports": "Enforce a strict per-element attribute allowlist, forbid overriding data-sitekey via attributes, validate callback names, and escape all values."
+      "php": "Renders every attribute on the <div>, including event handlers and a second data-sitekey.",
+      "ports": "Allow a fixed set of attributes, keep data-sitekey from the configuration, validate callback names, and escape all values."
     },
     {
       "ability": "view.widget.id-validation",
-      "php": "Validates the id prop with PCRE /^[a-zA-Z_][a-zA-Z0-9_]*$/ (which accepts a trailing newline) and strips id from the rendered <div>.",
-      "ports": "Without Livewire, render id as a normal escaped HTML attribute; enforce strict ^[A-Za-z_][A-Za-z0-9_]*$ (no trailing newline) on JavaScript callback names."
+      "php": "Checks the id prop with /^[a-zA-Z_][a-zA-Z0-9_]*$/ (a final newline passes) and leaves it off the <div>.",
+      "ports": "Without Livewire, render id as an escaped attribute; enforce ^[A-Za-z_][A-Za-z0-9_]*$ on JavaScript callback names."
     },
     {
       "ability": "view.widget.livewire",
-      "php": "When wire:model is set, emits wire:ignore, generated callback names, and an inline Livewire <script>.",
+      "php": "With wire:model, emits wire:ignore, generated callbacks and an inline Livewire <script>.",
       "ports": "Omitted in v0.1 because Laravel for Rust and Laravel for Go have no Livewire runtime."
     }
   ]

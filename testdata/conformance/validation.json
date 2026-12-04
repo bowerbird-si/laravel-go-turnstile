@@ -6,6 +6,21 @@
             "id": "validation_pass",
             "ability": "rule.validate.pass",
             "description": "Valid token passes validation.",
+            "case": {
+                "id": "validation_pass",
+                "ability": "rule.validate.pass",
+                "description": "Valid token passes validation.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "XXXX.DUMMY.TOKEN.XXXX"
+                },
+                "mock_response": {
+                    "success": true,
+                    "error_codes": []
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -24,6 +39,23 @@
             "id": "validation_fail_missing_input_secret",
             "ability": "rule.validate.fail",
             "description": "Maps missing-input-secret error code.",
+            "case": {
+                "id": "validation_fail_missing_input_secret",
+                "ability": "rule.validate.fail",
+                "description": "Maps missing-input-secret error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "missing-input-secret"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -44,6 +76,23 @@
             "id": "validation_fail_invalid_input_secret",
             "ability": "rule.validate.fail",
             "description": "Maps invalid-input-secret error code.",
+            "case": {
+                "id": "validation_fail_invalid_input_secret",
+                "ability": "rule.validate.fail",
+                "description": "Maps invalid-input-secret error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-secret"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -64,6 +113,23 @@
             "id": "validation_fail_missing_input_response",
             "ability": "rule.validate.fail",
             "description": "Maps missing-input-response error code.",
+            "case": {
+                "id": "validation_fail_missing_input_response",
+                "ability": "rule.validate.fail",
+                "description": "Maps missing-input-response error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "missing-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -84,6 +150,23 @@
             "id": "validation_fail_invalid_input_response",
             "ability": "rule.validate.fail",
             "description": "Maps invalid-input-response error code.",
+            "case": {
+                "id": "validation_fail_invalid_input_response",
+                "ability": "rule.validate.fail",
+                "description": "Maps invalid-input-response error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -104,6 +187,23 @@
             "id": "validation_fail_bad_request",
             "ability": "rule.validate.fail",
             "description": "Maps bad-request error code.",
+            "case": {
+                "id": "validation_fail_bad_request",
+                "ability": "rule.validate.fail",
+                "description": "Maps bad-request error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "bad-request"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -124,6 +224,23 @@
             "id": "validation_fail_timeout_or_duplicate",
             "ability": "rule.validate.fail",
             "description": "Maps timeout-or-duplicate error code.",
+            "case": {
+                "id": "validation_fail_timeout_or_duplicate",
+                "ability": "rule.validate.fail",
+                "description": "Maps timeout-or-duplicate error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "timeout-or-duplicate"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -144,6 +261,23 @@
             "id": "validation_fail_internal_error",
             "ability": "rule.validate.fail",
             "description": "Maps internal-error error code.",
+            "case": {
+                "id": "validation_fail_internal_error",
+                "ability": "rule.validate.fail",
+                "description": "Maps internal-error error code.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "internal-error"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -164,6 +298,23 @@
             "id": "validation_fail_unknown_code",
             "ability": "rule.validate.unknown-code",
             "description": "Unknown error code falls back to unexpected message.",
+            "case": {
+                "id": "validation_fail_unknown_code",
+                "ability": "rule.validate.unknown-code",
+                "description": "Unknown error code falls back to unexpected message.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "custom-unknown-code"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -184,6 +335,25 @@
             "id": "validation_fail_multiple_codes_en",
             "ability": "rule.validate.multiple-codes",
             "description": "Multiple error codes in English preserve order.",
+            "case": {
+                "id": "validation_fail_multiple_codes_en",
+                "ability": "rule.validate.multiple-codes",
+                "description": "Multiple error codes in English preserve order.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response",
+                        "bad-request",
+                        "custom-unknown-code"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -206,6 +376,25 @@
             "id": "validation_fail_multiple_codes_ar",
             "ability": "rule.validate.multiple-codes",
             "description": "Multiple error codes in Arabic preserve order.",
+            "case": {
+                "id": "validation_fail_multiple_codes_ar",
+                "ability": "rule.validate.multiple-codes",
+                "description": "Multiple error codes in Arabic preserve order.",
+                "locale": "ar",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response",
+                        "bad-request",
+                        "custom-unknown-code"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -227,7 +416,22 @@
         {
             "id": "validation_fail_empty_error_codes",
             "ability": "rule.validate.empty-error-codes",
-            "description": "PHP passes when success is false and error-codes is empty; ports fail closed.",
+            "description": "A failing verdict with an empty error-codes list.",
+            "case": {
+                "id": "validation_fail_empty_error_codes",
+                "ability": "rule.validate.empty-error-codes",
+                "description": "A failing verdict with an empty error-codes list.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": []
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -245,7 +449,22 @@
         {
             "id": "validation_input_missing",
             "ability": "rule.validate.missing-blank",
-            "description": "Missing field skips non-implicit PHP rule; ports fail closed.",
+            "description": "A missing token field without required.",
+            "case": {
+                "id": "validation_input_missing",
+                "ability": "rule.validate.missing-blank",
+                "description": "A missing token field without required.",
+                "locale": "en",
+                "input": {
+                    "present": false
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -258,7 +477,24 @@
         {
             "id": "validation_input_blank",
             "ability": "rule.validate.missing-blank",
-            "description": "Empty string skips non-implicit PHP rule; ports fail closed.",
+            "description": "An empty string without required.",
+            "case": {
+                "id": "validation_input_blank",
+                "ability": "rule.validate.missing-blank",
+                "description": "An empty string without required.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": ""
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -271,7 +507,24 @@
         {
             "id": "validation_input_whitespace",
             "ability": "rule.validate.missing-blank",
-            "description": "Whitespace-only string skips non-implicit PHP rule; ports fail closed.",
+            "description": "A whitespace-only string without required.",
+            "case": {
+                "id": "validation_input_whitespace",
+                "ability": "rule.validate.missing-blank",
+                "description": "A whitespace-only string without required.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "   "
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -284,7 +537,24 @@
         {
             "id": "validation_input_null",
             "ability": "rule.validate.invalid-types",
-            "description": "Null value throws TypeError in PHP; ports reject cleanly.",
+            "description": "A null value for the token field.",
+            "case": {
+                "id": "validation_input_null",
+                "ability": "rule.validate.invalid-types",
+                "description": "A null value for the token field.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "null",
+                    "value": null
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "exception",
             "class": "TypeError",
             "message": "Conformance\\ScriptedClient::siteverify(): Argument #1 ($response) must be of type string, null given",
@@ -297,7 +567,26 @@
         {
             "id": "validation_input_array",
             "ability": "rule.validate.invalid-types",
-            "description": "Array value throws TypeError in PHP; ports reject cleanly.",
+            "description": "An array value for the token field.",
+            "case": {
+                "id": "validation_input_array",
+                "ability": "rule.validate.invalid-types",
+                "description": "An array value for the token field.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "array",
+                    "value": [
+                        "a"
+                    ]
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "exception",
             "class": "TypeError",
             "message": "Conformance\\ScriptedClient::siteverify(): Argument #1 ($response) must be of type string, array given",
@@ -310,7 +599,24 @@
         {
             "id": "validation_input_int",
             "ability": "rule.validate.invalid-types",
-            "description": "Integer value is coerced to string in PHP; ports reject non-strings locally.",
+            "description": "An integer value for the token field.",
+            "case": {
+                "id": "validation_input_int",
+                "ability": "rule.validate.invalid-types",
+                "description": "An integer value for the token field.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "int",
+                    "value": 123
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -330,7 +636,24 @@
         {
             "id": "validation_input_bool",
             "ability": "rule.validate.invalid-types",
-            "description": "Boolean value is coerced to string in PHP; ports reject non-strings locally.",
+            "description": "A boolean value for the token field.",
+            "case": {
+                "id": "validation_input_bool",
+                "ability": "rule.validate.invalid-types",
+                "description": "A boolean value for the token field.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "bool",
+                    "value": true
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -350,7 +673,23 @@
         {
             "id": "validation_input_overlong_2049",
             "ability": "rule.validate.invalid-types",
-            "description": "A 2049-byte token is forwarded to siteverify in PHP; the ports reject it locally above 2048 bytes.",
+            "description": "A token of 2049 bytes with a passing verdict.",
+            "case": {
+                "id": "validation_input_overlong_2049",
+                "ability": "rule.validate.invalid-types",
+                "description": "A token of 2049 bytes with a passing verdict.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "repeated_string",
+                    "char": "a",
+                    "length": 2049
+                },
+                "mock_response": {
+                    "success": true,
+                    "error_codes": []
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -368,7 +707,23 @@
         {
             "id": "validation_input_max_2048",
             "ability": "rule.validate.invalid-types",
-            "description": "A 2048-byte token is forwarded to siteverify in PHP; the ports accept it as a valid length.",
+            "description": "A token of 2048 bytes with a passing verdict.",
+            "case": {
+                "id": "validation_input_max_2048",
+                "ability": "rule.validate.invalid-types",
+                "description": "A token of 2048 bytes with a passing verdict.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "repeated_string",
+                    "char": "a",
+                    "length": 2048
+                },
+                "mock_response": {
+                    "success": true,
+                    "error_codes": []
+                }
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -387,6 +742,24 @@
             "id": "validation_fail_multiple_codes_fallback_locale",
             "ability": "translations.override",
             "description": "An unsupported app locale falls back to the English messages.",
+            "case": {
+                "id": "validation_fail_multiple_codes_fallback_locale",
+                "ability": "translations.override",
+                "description": "An unsupported app locale falls back to the English messages.",
+                "locale": "fr",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response",
+                        "custom-unknown-code"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -408,6 +781,27 @@
             "id": "validation_fail_with_published_translation_override",
             "ability": "translations.override",
             "description": "A published vendor translation file replaces one message.",
+            "case": {
+                "id": "validation_fail_with_published_translation_override",
+                "ability": "translations.override",
+                "description": "A published vendor translation file replaces one message.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response",
+                        "bad-request"
+                    ]
+                },
+                "translation_override": {
+                    "invalid-input-response": "Custom published message."
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -429,6 +823,27 @@
             "id": "validation_fail_with_required_blank",
             "ability": "rule.validate.missing-blank",
             "description": "With required first, a blank value gets the required message and the Turnstile rule is skipped.",
+            "case": {
+                "id": "validation_fail_with_required_blank",
+                "ability": "rule.validate.missing-blank",
+                "description": "With required first, a blank value gets the required message and the Turnstile rule is skipped.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": ""
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "invalid-input-response"
+                    ]
+                },
+                "rules": [
+                    "required",
+                    "turnstile"
+                ]
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -445,6 +860,25 @@
             "id": "validation_fail_with_required_and_fake",
             "ability": "rule.validate.pass",
             "description": "With required and a passing fake, a token passes.",
+            "case": {
+                "id": "validation_fail_with_required_and_fake",
+                "ability": "rule.validate.pass",
+                "description": "With required and a passing fake, a token passes.",
+                "locale": "en",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "XXXX.DUMMY.TOKEN.XXXX"
+                },
+                "mock_response": {
+                    "success": true,
+                    "error_codes": []
+                },
+                "rules": [
+                    "required",
+                    "turnstile"
+                ]
+            },
             "kind": "result",
             "passes": true,
             "messages": [],
@@ -464,6 +898,23 @@
             "id": "validation_fail_ar_single_code",
             "ability": "translations.ar",
             "description": "One known error code in Arabic.",
+            "case": {
+                "id": "validation_fail_ar_single_code",
+                "ability": "translations.ar",
+                "description": "One known error code in Arabic.",
+                "locale": "ar",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "timeout-or-duplicate"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
@@ -484,6 +935,23 @@
             "id": "validation_fail_ar_unknown_code",
             "ability": "translations.ar",
             "description": "An unknown error code in Arabic uses the Arabic unexpected message.",
+            "case": {
+                "id": "validation_fail_ar_unknown_code",
+                "ability": "translations.ar",
+                "description": "An unknown error code in Arabic uses the Arabic unexpected message.",
+                "locale": "ar",
+                "input": {
+                    "present": true,
+                    "type": "string",
+                    "value": "tok"
+                },
+                "mock_response": {
+                    "success": false,
+                    "error_codes": [
+                        "custom-unknown-code"
+                    ]
+                }
+            },
             "kind": "result",
             "passes": false,
             "messages": [
