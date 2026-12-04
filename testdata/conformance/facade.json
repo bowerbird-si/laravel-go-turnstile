@@ -1,0 +1,90 @@
+{
+    "group": "facade",
+    "description": "facade parity cases",
+    "cases": [
+        {
+            "id": "facade_siteverify_success",
+            "ability": "facade.turnstile",
+            "description": "Turnstile::siteverify() goes through the container binding to Client.",
+            "kind": "result",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "73"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "XXXX.DUMMY.TOKEN.XXXX"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=XXXX.DUMMY.TOKEN.XXXX"
+                }
+            ],
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": []
+        },
+        {
+            "id": "facade_dummy",
+            "ability": "facade.turnstile",
+            "description": "Turnstile::dummy() returns the dummy token.",
+            "kind": "exception",
+            "class": "TypeError",
+            "message": "RyanChandler\\LaravelCloudflareTurnstile\\Client::__construct(): Argument #1 ($secret) must be of type string, null given"
+        },
+        {
+            "id": "facade_fake",
+            "ability": "facade.turnstile",
+            "description": "Turnstile::fake() swaps the binding for a FakeClient that passes.",
+            "kind": "result",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "implements_fake": true,
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX",
+            "steps": [],
+            "success": true,
+            "error_codes": []
+        },
+        {
+            "id": "facade_fake_fail",
+            "ability": "facade.turnstile",
+            "description": "Turnstile::fake()->fail() makes the facade fail validation.",
+            "kind": "result",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "implements_fake": true,
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX",
+            "steps": [
+                {
+                    "step": "fail"
+                }
+            ],
+            "success": false,
+            "error_codes": [
+                "invalid-input-response"
+            ]
+        },
+        {
+            "id": "facade_dummy_without_secret",
+            "ability": "config.secret",
+            "description": "With no services.turnstile.secret, resolving the client through the facade throws a TypeError.",
+            "kind": "exception",
+            "class": "TypeError",
+            "message": "RyanChandler\\LaravelCloudflareTurnstile\\Client::__construct(): Argument #1 ($secret) must be of type string, null given"
+        }
+    ]
+}

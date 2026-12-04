@@ -1,0 +1,504 @@
+{
+    "group": "validation",
+    "description": "validation parity cases",
+    "cases": [
+        {
+            "id": "validation_pass",
+            "ability": "rule.validate.pass",
+            "description": "Valid token passes validation.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "XXXX.DUMMY.TOKEN.XXXX"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_missing_input_secret",
+            "ability": "rule.validate.fail",
+            "description": "Maps missing-input-secret error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The secret parameter was not passed."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_invalid_input_secret",
+            "ability": "rule.validate.fail",
+            "description": "Maps invalid-input-secret error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The secret parameter was invalid or did not exist."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_missing_input_response",
+            "ability": "rule.validate.fail",
+            "description": "Maps missing-input-response error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter was not passed."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_invalid_input_response",
+            "ability": "rule.validate.fail",
+            "description": "Maps invalid-input-response error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter is invalid or has expired."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_bad_request",
+            "ability": "rule.validate.fail",
+            "description": "Maps bad-request error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The request was rejected because it was malformed."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_timeout_or_duplicate",
+            "ability": "rule.validate.fail",
+            "description": "Maps timeout-or-duplicate error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter has already been validated before."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_internal_error",
+            "ability": "rule.validate.fail",
+            "description": "Maps internal-error error code.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "An internal error happened while validating the response."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_unknown_code",
+            "ability": "rule.validate.unknown-code",
+            "description": "Unknown error code falls back to unexpected message.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "An unexpected error occurred."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_multiple_codes_en",
+            "ability": "rule.validate.multiple-codes",
+            "description": "Multiple error codes in English preserve order.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter is invalid or has expired.",
+                "The request was rejected because it was malformed.",
+                "An unexpected error occurred."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_multiple_codes_ar",
+            "ability": "rule.validate.multiple-codes",
+            "description": "Multiple error codes in Arabic preserve order.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "الرد المطلوب للتحقق من Captcha غير صالح أو انتهت صلاحيته.",
+                "تم رفض الطلب لأنه غير مكتمل أو يحتوي على خطأ.",
+                "حدث خطأ غير متوقع أثناء التحقق من Captcha."
+            ],
+            "locale": "ar",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_empty_error_codes",
+            "ability": "rule.validate.empty-error-codes",
+            "description": "PHP passes when success is false and error-codes is empty; ports fail closed.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_input_missing",
+            "ability": "rule.validate.missing-blank",
+            "description": "Missing field skips non-implicit PHP rule; ports fail closed.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": []
+        },
+        {
+            "id": "validation_input_blank",
+            "ability": "rule.validate.missing-blank",
+            "description": "Empty string skips non-implicit PHP rule; ports fail closed.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": []
+        },
+        {
+            "id": "validation_input_whitespace",
+            "ability": "rule.validate.missing-blank",
+            "description": "Whitespace-only string skips non-implicit PHP rule; ports fail closed.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": []
+        },
+        {
+            "id": "validation_input_null",
+            "ability": "rule.validate.invalid-types",
+            "description": "Null value throws TypeError in PHP; ports reject cleanly.",
+            "kind": "exception",
+            "class": "TypeError",
+            "message": "Conformance\\ScriptedClient::siteverify(): Argument #1 ($response) must be of type string, null given",
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": []
+        },
+        {
+            "id": "validation_input_array",
+            "ability": "rule.validate.invalid-types",
+            "description": "Array value throws TypeError in PHP; ports reject cleanly.",
+            "kind": "exception",
+            "class": "TypeError",
+            "message": "Conformance\\ScriptedClient::siteverify(): Argument #1 ($response) must be of type string, array given",
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": []
+        },
+        {
+            "id": "validation_input_int",
+            "ability": "rule.validate.invalid-types",
+            "description": "Integer value is coerced to string in PHP; ports reject non-strings locally.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter is invalid or has expired."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "123"
+                }
+            ]
+        },
+        {
+            "id": "validation_input_bool",
+            "ability": "rule.validate.invalid-types",
+            "description": "Boolean value is coerced to string in PHP; ports reject non-strings locally.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter is invalid or has expired."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "1"
+                }
+            ]
+        },
+        {
+            "id": "validation_input_overlong_2049",
+            "ability": "rule.validate.invalid-types",
+            "description": "A 2049-byte token is forwarded to siteverify in PHP; the ports reject it locally above 2048 bytes.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            ]
+        },
+        {
+            "id": "validation_input_max_2048",
+            "ability": "rule.validate.invalid-types",
+            "description": "A 2048-byte token is forwarded to siteverify in PHP; the ports accept it as a valid length.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_multiple_codes_fallback_locale",
+            "ability": "translations.override",
+            "description": "An unsupported app locale falls back to the English messages.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The response parameter is invalid or has expired.",
+                "An unexpected error occurred."
+            ],
+            "locale": "fr",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_with_published_translation_override",
+            "ability": "translations.override",
+            "description": "A published vendor translation file replaces one message.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "Custom published message.",
+                "The request was rejected because it was malformed."
+            ],
+            "locale": "en",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_with_required_blank",
+            "ability": "rule.validate.missing-blank",
+            "description": "With required first, a blank value gets the required message and the Turnstile rule is skipped.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "The cf-turnstile-response field is required."
+            ],
+            "locale": "en",
+            "rules": [
+                "required",
+                "turnstile"
+            ],
+            "called": []
+        },
+        {
+            "id": "validation_fail_with_required_and_fake",
+            "ability": "rule.validate.pass",
+            "description": "With required and a passing fake, a token passes.",
+            "kind": "result",
+            "passes": true,
+            "messages": [],
+            "locale": "en",
+            "rules": [
+                "required",
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "XXXX.DUMMY.TOKEN.XXXX"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_ar_single_code",
+            "ability": "translations.ar",
+            "description": "One known error code in Arabic.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "تم استخدام رد Captcha هذا مسبقًا."
+            ],
+            "locale": "ar",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        },
+        {
+            "id": "validation_fail_ar_unknown_code",
+            "ability": "translations.ar",
+            "description": "An unknown error code in Arabic uses the Arabic unexpected message.",
+            "kind": "result",
+            "passes": false,
+            "messages": [
+                "حدث خطأ غير متوقع أثناء التحقق من Captcha."
+            ],
+            "locale": "ar",
+            "rules": [
+                "turnstile"
+            ],
+            "called": [
+                {
+                    "type": "string",
+                    "value": "tok"
+                }
+            ]
+        }
+    ]
+}

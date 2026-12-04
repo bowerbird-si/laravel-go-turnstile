@@ -1,0 +1,29 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/tests/GenerateTest.php",
+    "php": "8.5.12",
+    "packages": {
+        "ryangjchandler/laravel-cloudflare-turnstile": "v3.0.4",
+        "laravel/framework": "v13.45.0",
+        "spatie/laravel-package-tools": "1.93.3",
+        "guzzlehttp/guzzle": "8.6.2",
+        "orchestra/testbench": "v11.3.1",
+        "phpunit/phpunit": "13.4.8"
+    },
+    "app_key": "base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "locale": "en",
+    "timezone": "UTC",
+    "network": "none: every HTTP answer is scripted and every secret is a published Cloudflare test key",
+    "case_count": 146,
+    "files": {
+        "client.json": "9 cases: client parity cases",
+        "facade.json": "5 cases: facade parity cases",
+        "fake.json": "10 cases: fake parity cases",
+        "siteverify.json": "42 cases: siteverify parity cases",
+        "translations.json": "16 cases: translations parity cases",
+        "validation.json": "27 cases: validation parity cases",
+        "views.json": "37 cases: views parity cases",
+        "manifest.json": "This file.",
+        "differences.json": "Hand-maintained: where the ports deliberately differ (not generated)."
+    }
+}

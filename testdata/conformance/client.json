@@ -1,0 +1,120 @@
+{
+    "group": "client",
+    "description": "client parity cases",
+    "cases": [
+        {
+            "id": "client_interface_binding",
+            "ability": "client.interface",
+            "description": "ClientInterface resolves through the container to a scoped Client.",
+            "resolved_class": "RyanChandler\\LaravelCloudflareTurnstile\\Client",
+            "is_client": true,
+            "same_instance": true,
+            "scoped_binding": true
+        },
+        {
+            "id": "client_interface_shape",
+            "ability": "client.interface",
+            "description": "ClientInterface declares siteverify(string) and dummy(); Client has a constructor with one string argument.",
+            "interface_methods": [
+                {
+                    "name": "siteverify",
+                    "parameters": [
+                        {
+                            "name": "response",
+                            "type": "string"
+                        }
+                    ]
+                }
+            ],
+            "interface_constants": {
+                "RESPONSE_DUMMY_TOKEN": "XXXX.DUMMY.TOKEN.XXXX"
+            },
+            "client_constructor": [
+                {
+                    "name": "secret",
+                    "type": "string"
+                }
+            ]
+        },
+        {
+            "id": "client_dummy_constant",
+            "ability": "client.dummy-constant",
+            "description": "ClientInterface::RESPONSE_DUMMY_TOKEN is XXXX.DUMMY.TOKEN.XXXX.",
+            "constant": "XXXX.DUMMY.TOKEN.XXXX"
+        },
+        {
+            "id": "client_dummy_method",
+            "ability": "client.dummy",
+            "description": "Client::dummy() returns the interface constant.",
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX"
+        },
+        {
+            "id": "response_construct_public_fields",
+            "ability": "response.construct",
+            "description": "SiteverifyResponse exposes public readonly success and errorCodes.",
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX"
+        },
+        {
+            "id": "response_success_factory",
+            "ability": "response.success",
+            "description": "SiteverifyResponse::success() is true with no codes and serializes to success and error-codes.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            },
+            "implements_arrayable": true
+        },
+        {
+            "id": "response_failure_default",
+            "ability": "response.failure",
+            "description": "SiteverifyResponse::failure() with no codes is false with an empty list.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            },
+            "implements_arrayable": true
+        },
+        {
+            "id": "response_failure_with_codes",
+            "ability": "response.failure",
+            "description": "SiteverifyResponse::failure([...]) keeps the codes in order and toArray() returns both keys.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "bad-request",
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "bad-request",
+                    "internal-error"
+                ]
+            },
+            "implements_arrayable": true
+        },
+        {
+            "id": "response_failure_as_arrayable",
+            "ability": "response.to-array",
+            "description": "SiteverifyResponse implements Arrayable; toArray() has exactly the keys success and error-codes.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "invalid-input-response"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "invalid-input-response"
+                ]
+            },
+            "implements_arrayable": true
+        }
+    ]
+}

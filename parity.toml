@@ -12,8 +12,8 @@ url = "https://github.com/ryangjchandler/laravel-cloudflare-turnstile"
 [fixtures]
 # The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
 # copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
-count = 0
-source = "github.com/bowerbird-si/laravel-rust-turnstile@a75d00b15a57e06bb1e68bc002e9f0883f19ae3e:conformance/fixtures"
+count = 146
+source = "github.com/bowerbird-si/laravel-rust-turnstile@dd389f55eee8aad5b064efd564d8b15b68dcf5fd:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]

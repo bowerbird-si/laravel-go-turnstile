@@ -1,0 +1,1247 @@
+{
+    "group": "views",
+    "description": "views parity cases",
+    "cases": [
+        {
+            "id": "view_scripts_default",
+            "ability": "view.scripts",
+            "description": "The scripts component with no attributes.",
+            "kind": "html",
+            "html": "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer ></script>\n",
+            "elements": [
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "src",
+                            "https://challenges.cloudflare.com/turnstile/v0/api.js"
+                        ],
+                        [
+                            "async",
+                            null
+                        ],
+                        [
+                            "defer",
+                            null
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts />",
+            "component": "scripts",
+            "props": [],
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_scripts_nonce",
+            "ability": "view.scripts.attributes",
+            "description": "A CSP nonce is passed through to the script tag.",
+            "kind": "html",
+            "html": "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer nonce=\"abc123\"></script>\n",
+            "elements": [
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "src",
+                            "https://challenges.cloudflare.com/turnstile/v0/api.js"
+                        ],
+                        [
+                            "async",
+                            null
+                        ],
+                        [
+                            "defer",
+                            null
+                        ],
+                        [
+                            "nonce",
+                            "abc123"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts :nonce=\"$__props['nonce']\" />",
+            "component": "scripts",
+            "props": {
+                "nonce": "abc123"
+            },
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_scripts_data_attribute",
+            "ability": "view.scripts.attributes",
+            "description": "A data attribute is passed through to the script tag.",
+            "kind": "html",
+            "html": "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer data-foo=\"bar\"></script>\n",
+            "elements": [
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "src",
+                            "https://challenges.cloudflare.com/turnstile/v0/api.js"
+                        ],
+                        [
+                            "async",
+                            null
+                        ],
+                        [
+                            "defer",
+                            null
+                        ],
+                        [
+                            "data-foo",
+                            "bar"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts :data-foo=\"$__props['data-foo']\" />",
+            "component": "scripts",
+            "props": {
+                "data-foo": "bar"
+            },
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_scripts_duplicate_src",
+            "ability": "view.scripts.attributes",
+            "description": "A caller-supplied src is printed next to the package's own src.",
+            "kind": "html",
+            "html": "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer src=\"https://evil.example/api.js\"></script>\n",
+            "elements": [
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "src",
+                            "https://challenges.cloudflare.com/turnstile/v0/api.js"
+                        ],
+                        [
+                            "async",
+                            null
+                        ],
+                        [
+                            "defer",
+                            null
+                        ],
+                        [
+                            "src",
+                            "https://evil.example/api.js"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts :src=\"$__props['src']\" />",
+            "component": "scripts",
+            "props": {
+                "src": "https://evil.example/api.js"
+            },
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_scripts_event_handler",
+            "ability": "view.scripts.attributes",
+            "description": "An event handler attribute is printed on the script tag.",
+            "kind": "html",
+            "html": "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer onload=\"alert(1)\"></script>\n",
+            "elements": [
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "src",
+                            "https://challenges.cloudflare.com/turnstile/v0/api.js"
+                        ],
+                        [
+                            "async",
+                            null
+                        ],
+                        [
+                            "defer",
+                            null
+                        ],
+                        [
+                            "onload",
+                            "alert(1)"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts :onload=\"$__props['onload']\" />",
+            "component": "scripts",
+            "props": {
+                "onload": "alert(1)"
+            },
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_scripts_escaping",
+            "ability": "view.scripts.attributes",
+            "description": "Attribute values with HTML metacharacters are escaped.",
+            "kind": "html",
+            "html": "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer data-x=\"a&quot;b&lt;c&gt;&amp;d\"></script>\n",
+            "elements": [
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "src",
+                            "https://challenges.cloudflare.com/turnstile/v0/api.js"
+                        ],
+                        [
+                            "async",
+                            null
+                        ],
+                        [
+                            "defer",
+                            null
+                        ],
+                        [
+                            "data-x",
+                            "a\"b<c>&d"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts :data-x=\"$__props['data-x']\" />",
+            "component": "scripts",
+            "props": {
+                "data-x": "a\"b<c>&d"
+            },
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_widget_default",
+            "ability": "view.widget",
+            "description": "The widget component with no attributes.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile />",
+            "component": "widget",
+            "props": [],
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_missing_site_key",
+            "ability": "config.site-key",
+            "description": "No site key configured: data-sitekey is rendered empty.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"\"\n            class=\"cf-turnstile\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            ""
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile />",
+            "component": "widget",
+            "props": [],
+            "site_key": null,
+            "view_override": false
+        },
+        {
+            "id": "view_widget_site_key_escaping",
+            "ability": "config.site-key",
+            "description": "The site key is escaped into data-sitekey.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x0000&lt;&gt;&quot;&amp;AA\"\n            class=\"cf-turnstile\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x0000<>\"&AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile />",
+            "component": "widget",
+            "props": [],
+            "site_key": "1x0000<>\"&AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_custom_class",
+            "ability": "view.widget",
+            "description": "A custom class is merged after cf-turnstile.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile extra-class\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile extra-class"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :class=\"$__props['class']\" />",
+            "component": "widget",
+            "props": {
+                "class": "extra-class"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_action",
+            "ability": "view.widget",
+            "description": "data-action is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-action=\"test-action\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-action",
+                            "test-action"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-action=\"$__props['data-action']\" />",
+            "component": "widget",
+            "props": {
+                "data-action": "test-action"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_cdata",
+            "ability": "view.widget",
+            "description": "data-cdata is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-cdata=\"test-cdata\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-cdata",
+                            "test-cdata"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-cdata=\"$__props['data-cdata']\" />",
+            "component": "widget",
+            "props": {
+                "data-cdata": "test-cdata"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_callback",
+            "ability": "view.widget",
+            "description": "data-callback is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-callback=\"testCallback\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-callback",
+                            "testCallback"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-callback=\"$__props['data-callback']\" />",
+            "component": "widget",
+            "props": {
+                "data-callback": "testCallback"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_expired_callback",
+            "ability": "view.widget",
+            "description": "data-expired-callback is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-expired-callback=\"testExpiredCallback\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "testExpiredCallback"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-expired-callback=\"$__props['data-expired-callback']\" />",
+            "component": "widget",
+            "props": {
+                "data-expired-callback": "testExpiredCallback"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_error_callback",
+            "ability": "view.widget",
+            "description": "data-error-callback is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-error-callback=\"testErrorCallback\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-error-callback",
+                            "testErrorCallback"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-error-callback=\"$__props['data-error-callback']\" />",
+            "component": "widget",
+            "props": {
+                "data-error-callback": "testErrorCallback"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_theme",
+            "ability": "view.widget",
+            "description": "data-theme is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-theme=\"dark\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-theme",
+                            "dark"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-theme=\"$__props['data-theme']\" />",
+            "component": "widget",
+            "props": {
+                "data-theme": "dark"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_tabindex",
+            "ability": "view.widget",
+            "description": "data-tabindex is passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-tabindex=\"1\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-tabindex",
+                            "1"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-tabindex=\"$__props['data-tabindex']\" />",
+            "component": "widget",
+            "props": {
+                "data-tabindex": "1"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_all_documented_options",
+            "ability": "view.widget",
+            "description": "Every documented widget option at once.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-action=\"login\" data-cdata=\"sessionid-123456789\" data-callback=\"callback\" data-expired-callback=\"expiredCallback\" data-error-callback=\"errorCallback\" data-theme=\"dark\" data-tabindex=\"1\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-action",
+                            "login"
+                        ],
+                        [
+                            "data-cdata",
+                            "sessionid-123456789"
+                        ],
+                        [
+                            "data-callback",
+                            "callback"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "expiredCallback"
+                        ],
+                        [
+                            "data-error-callback",
+                            "errorCallback"
+                        ],
+                        [
+                            "data-theme",
+                            "dark"
+                        ],
+                        [
+                            "data-tabindex",
+                            "1"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-action=\"$__props['data-action']\" :data-cdata=\"$__props['data-cdata']\" :data-callback=\"$__props['data-callback']\" :data-expired-callback=\"$__props['data-expired-callback']\" :data-error-callback=\"$__props['data-error-callback']\" :data-theme=\"$__props['data-theme']\" :data-tabindex=\"$__props['data-tabindex']\" />",
+            "component": "widget",
+            "props": {
+                "data-action": "login",
+                "data-cdata": "sessionid-123456789",
+                "data-callback": "callback",
+                "data-expired-callback": "expiredCallback",
+                "data-error-callback": "errorCallback",
+                "data-theme": "dark",
+                "data-tabindex": "1"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_custom_id",
+            "ability": "view.widget.id-validation",
+            "description": "A valid custom id is accepted and left off the div.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :id=\"$__props['id']\" />",
+            "component": "widget",
+            "props": {
+                "id": "custom_id"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_invalid_id_space",
+            "ability": "view.widget.id-validation",
+            "description": "An id with a space throws.",
+            "kind": "exception",
+            "class": "Illuminate\\View\\ViewException",
+            "message": "The Turnstile ID [invalid id] must start with a letter or underscore, and can only contain alphanumeric or underscore characters.",
+            "template": "<x-turnstile :id=\"$__props['id']\" />",
+            "component": "widget",
+            "props": {
+                "id": "invalid id"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_invalid_id_hyphen",
+            "ability": "view.widget.id-validation",
+            "description": "An id with a hyphen throws, although the README allows one.",
+            "kind": "exception",
+            "class": "Illuminate\\View\\ViewException",
+            "message": "The Turnstile ID [invalid-id] must start with a letter or underscore, and can only contain alphanumeric or underscore characters.",
+            "template": "<x-turnstile :id=\"$__props['id']\" />",
+            "component": "widget",
+            "props": {
+                "id": "invalid-id"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_id_trailing_newline",
+            "ability": "view.widget.id-validation",
+            "description": "PCRE's $ accepts a final newline, so this id passes PHP's check.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :id=\"$__props['id']\" />",
+            "component": "widget",
+            "props": {
+                "id": "custom_id\n"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_id_leading_digit",
+            "ability": "view.widget.id-validation",
+            "description": "An id that starts with a digit throws.",
+            "kind": "exception",
+            "class": "Illuminate\\View\\ViewException",
+            "message": "The Turnstile ID [1abc] must start with a letter or underscore, and can only contain alphanumeric or underscore characters.",
+            "template": "<x-turnstile :id=\"$__props['id']\" />",
+            "component": "widget",
+            "props": {
+                "id": "1abc"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_id_empty",
+            "ability": "view.widget.id-validation",
+            "description": "An empty id throws.",
+            "kind": "exception",
+            "class": "Illuminate\\View\\ViewException",
+            "message": "The Turnstile ID [] must start with a letter or underscore, and can only contain alphanumeric or underscore characters.",
+            "template": "<x-turnstile :id=\"$__props['id']\" />",
+            "component": "widget",
+            "props": {
+                "id": ""
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_id_invalid_with_wire_model",
+            "ability": "view.widget.livewire",
+            "description": "An invalid id throws before the Livewire script is rendered.",
+            "kind": "exception",
+            "class": "Illuminate\\View\\ViewException",
+            "message": "The Turnstile ID [invalid id] must start with a letter or underscore, and can only contain alphanumeric or underscore characters.",
+            "template": "<x-turnstile :id=\"$__props['id']\" :wire:model=\"$__props['wire:model']\" />",
+            "component": "widget",
+            "props": {
+                "id": "invalid id",
+                "wire:model": "captcha"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_wire_model",
+            "ability": "view.widget.livewire",
+            "description": "wire:model adds wire:ignore, generated callbacks and an inline script.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            wire:ignore\n        data-callback=\"captchaCallback\"\n        data-expired-callback=\"captchaExpiredCallback\"\n        data-timeout-callback=\"captchaExpiredCallback\"\n        class=\"cf-turnstile\"\n    ></div>\n\n    <script >\n        document.addEventListener('livewire:initialized', () => {\n            window.captchaCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.captchaExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    </script>\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "wire:ignore",
+                            null
+                        ],
+                        [
+                            "data-callback",
+                            "captchaCallback"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "captchaExpiredCallback"
+                        ],
+                        [
+                            "data-timeout-callback",
+                            "captchaExpiredCallback"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                },
+                {
+                    "tag": "script",
+                    "attributes": [],
+                    "text": "\n        document.addEventListener('livewire:initialized', () => {\n            window.captchaCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.captchaExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    "
+                }
+            ],
+            "template": "<x-turnstile :wire:model=\"$__props['wire:model']\" />",
+            "component": "widget",
+            "props": {
+                "wire:model": "captcha"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_wire_model_custom_id",
+            "ability": "view.widget.livewire",
+            "description": "A custom id names the generated callbacks.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            wire:ignore\n        data-callback=\"custom_idCallback\"\n        data-expired-callback=\"custom_idExpiredCallback\"\n        data-timeout-callback=\"custom_idExpiredCallback\"\n        class=\"cf-turnstile\"\n    ></div>\n\n    <script >\n        document.addEventListener('livewire:initialized', () => {\n            window.custom_idCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.custom_idExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    </script>\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "wire:ignore",
+                            null
+                        ],
+                        [
+                            "data-callback",
+                            "custom_idCallback"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "custom_idExpiredCallback"
+                        ],
+                        [
+                            "data-timeout-callback",
+                            "custom_idExpiredCallback"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                },
+                {
+                    "tag": "script",
+                    "attributes": [],
+                    "text": "\n        document.addEventListener('livewire:initialized', () => {\n            window.custom_idCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.custom_idExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    "
+                }
+            ],
+            "template": "<x-turnstile :id=\"$__props['id']\" :wire:model=\"$__props['wire:model']\" />",
+            "component": "widget",
+            "props": {
+                "id": "custom_id",
+                "wire:model": "captcha"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_wire_model_nonce",
+            "ability": "view.widget.livewire",
+            "description": "A nonce is put on the inline script.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            wire:ignore\n        data-callback=\"captchaCallback\"\n        data-expired-callback=\"captchaExpiredCallback\"\n        data-timeout-callback=\"captchaExpiredCallback\"\n        class=\"cf-turnstile\"\n    ></div>\n\n    <script  nonce=\"csp123\" >\n        document.addEventListener('livewire:initialized', () => {\n            window.captchaCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.captchaExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    </script>\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "wire:ignore",
+                            null
+                        ],
+                        [
+                            "data-callback",
+                            "captchaCallback"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "captchaExpiredCallback"
+                        ],
+                        [
+                            "data-timeout-callback",
+                            "captchaExpiredCallback"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                },
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "nonce",
+                            "csp123"
+                        ]
+                    ],
+                    "text": "\n        document.addEventListener('livewire:initialized', () => {\n            window.captchaCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.captchaExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    "
+                }
+            ],
+            "template": "<x-turnstile :wire:model=\"$__props['wire:model']\" :nonce=\"$__props['nonce']\" />",
+            "component": "widget",
+            "props": {
+                "wire:model": "captcha",
+                "nonce": "csp123"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_wire_model_callback_precedence",
+            "ability": "view.widget.livewire",
+            "description": "wire:model drops caller callbacks and theme; its script ignores the nonce prop.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            wire:ignore\n        data-callback=\"my_widgetCallback\"\n        data-expired-callback=\"my_widgetExpiredCallback\"\n        data-timeout-callback=\"my_widgetExpiredCallback\"\n        class=\"cf-turnstile\" data-theme=\"dark\"\n    ></div>\n\n    <script  nonce=\"csp123\" >\n        document.addEventListener('livewire:initialized', () => {\n            window.my_widgetCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.my_widgetExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    </script>\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "wire:ignore",
+                            null
+                        ],
+                        [
+                            "data-callback",
+                            "my_widgetCallback"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "my_widgetExpiredCallback"
+                        ],
+                        [
+                            "data-timeout-callback",
+                            "my_widgetExpiredCallback"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-theme",
+                            "dark"
+                        ]
+                    ]
+                },
+                {
+                    "tag": "script",
+                    "attributes": [
+                        [
+                            "nonce",
+                            "csp123"
+                        ]
+                    ],
+                    "text": "\n        document.addEventListener('livewire:initialized', () => {\n            window.my_widgetCallback = function (token) {\n                @this.set(\"captcha\", token);\n            }\n\n            window.my_widgetExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"captcha\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    "
+                }
+            ],
+            "template": "<x-turnstile :id=\"$__props['id']\" :wire:model=\"$__props['wire:model']\" :nonce=\"$__props['nonce']\" :data-callback=\"$__props['data-callback']\" :data-theme=\"$__props['data-theme']\" />",
+            "component": "widget",
+            "props": {
+                "id": "my_widget",
+                "wire:model": "captcha",
+                "nonce": "csp123",
+                "data-callback": "ignored",
+                "data-theme": "dark"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_wire_model_escaping",
+            "ability": "view.widget.livewire",
+            "description": "The model name is interpolated into JavaScript without escaping.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            wire:ignore\n        data-callback=\"wCallback\"\n        data-expired-callback=\"wExpiredCallback\"\n        data-timeout-callback=\"wExpiredCallback\"\n        class=\"cf-turnstile\"\n    ></div>\n\n    <script >\n        document.addEventListener('livewire:initialized', () => {\n            window.wCallback = function (token) {\n                @this.set(\"a&amp;quot;); alert(1); //\", token);\n            }\n\n            window.wExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"a&amp;quot;); alert(1); //\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    </script>\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "wire:ignore",
+                            null
+                        ],
+                        [
+                            "data-callback",
+                            "wCallback"
+                        ],
+                        [
+                            "data-expired-callback",
+                            "wExpiredCallback"
+                        ],
+                        [
+                            "data-timeout-callback",
+                            "wExpiredCallback"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                },
+                {
+                    "tag": "script",
+                    "attributes": [],
+                    "text": "\n        document.addEventListener('livewire:initialized', () => {\n            window.wCallback = function (token) {\n                @this.set(\"a&amp;quot;); alert(1); //\", token);\n            }\n\n            window.wExpiredCallback = function () {\n                window.turnstile.reset();\n            }\n\n            @this.watch(\"a&amp;quot;); alert(1); //\", (value, old) => {\n                // If there was a value, and now there isn't, reset the Turnstile.\n                if (!!old && !value) {\n                    window.turnstile.reset();\n                }\n            })\n        });\n    "
+                }
+            ],
+            "template": "<x-turnstile :id=\"$__props['id']\" :wire:model=\"$__props['wire:model']\" />",
+            "component": "widget",
+            "props": {
+                "id": "w",
+                "wire:model": "a\"); alert(1); //"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_nonce_without_wire_model",
+            "ability": "view.widget.attributes",
+            "description": "Without wire:model the nonce prop is dropped.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :nonce=\"$__props['nonce']\" />",
+            "component": "widget",
+            "props": {
+                "nonce": "csp123"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_custom_attr",
+            "ability": "view.widget.attributes",
+            "description": "Extra data and aria attributes are passed through.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-size=\"compact\" aria-label=\"Human check\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-size",
+                            "compact"
+                        ],
+                        [
+                            "aria-label",
+                            "Human check"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-size=\"$__props['data-size']\" :aria-label=\"$__props['aria-label']\" />",
+            "component": "widget",
+            "props": {
+                "data-size": "compact",
+                "aria-label": "Human check"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_escaping",
+            "ability": "view.widget.attributes",
+            "description": "Attribute values with HTML metacharacters are escaped.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-action=\"a&quot;b&lt;c&gt;&amp;d\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-action",
+                            "a\"b<c>&d"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-action=\"$__props['data-action']\" />",
+            "component": "widget",
+            "props": {
+                "data-action": "a\"b<c>&d"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_event_handler",
+            "ability": "view.widget.attributes",
+            "description": "An event handler attribute is printed on the div.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" onclick=\"alert(1)\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "onclick",
+                            "alert(1)"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :onclick=\"$__props['onclick']\" />",
+            "component": "widget",
+            "props": {
+                "onclick": "alert(1)"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_overrides_sitekey",
+            "ability": "view.widget.attributes",
+            "description": "A caller-supplied data-sitekey is printed twice.",
+            "kind": "html",
+            "html": "<div\n    data-sitekey=\"1x00000000000000000000AA\"\n            class=\"cf-turnstile\" data-sitekey=\"2x00000000000000000000AB\"\n    ></div>\n\n",
+            "elements": [
+                {
+                    "tag": "div",
+                    "attributes": [
+                        [
+                            "data-sitekey",
+                            "1x00000000000000000000AA"
+                        ],
+                        [
+                            "class",
+                            "cf-turnstile"
+                        ],
+                        [
+                            "data-sitekey",
+                            "2x00000000000000000000AB"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-sitekey=\"$__props['data-sitekey']\" />",
+            "component": "widget",
+            "props": {
+                "data-sitekey": "2x00000000000000000000AB"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": false
+        },
+        {
+            "id": "view_widget_published_view_override",
+            "ability": "view.widget.attributes",
+            "description": "A published view in resources/views/vendor replaces the package template.",
+            "kind": "html",
+            "html": "<p data-override=\"1\"></p>\n",
+            "elements": [
+                {
+                    "tag": "p",
+                    "attributes": [
+                        [
+                            "data-override",
+                            "1"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile :data-x=\"$__props['data-x']\" />",
+            "component": "widget",
+            "props": {
+                "data-x": "1"
+            },
+            "site_key": "1x00000000000000000000AA",
+            "view_override": true
+        },
+        {
+            "id": "view_scripts_published_view_override",
+            "ability": "view.scripts.attributes",
+            "description": "A published view in resources/views/vendor replaces the scripts template.",
+            "kind": "html",
+            "html": "<p data-override=\"1\"></p>\n",
+            "elements": [
+                {
+                    "tag": "p",
+                    "attributes": [
+                        [
+                            "data-override",
+                            "1"
+                        ]
+                    ]
+                }
+            ],
+            "template": "<x-turnstile.scripts :data-x=\"$__props['data-x']\" />",
+            "component": "scripts",
+            "props": {
+                "data-x": "1"
+            },
+            "site_key": null,
+            "view_override": true
+        }
+    ]
+}

@@ -1,0 +1,233 @@
+package turnstile
+
+import (
+	"bytes"
+	"encoding/json/jsontext"
+	"io"
+	"net/http"
+	"time"
+	"unicode/utf8"
+)
+
+// ParseResponse strictly decodes a Cloudflare Turnstile siteverify HTTP response.
+//
+// It enforces:
+//   - HTTP status 200 OK only (non-200 fails closed with ErrUnavailable / [InternalError]);
+//   - body size at most MaxResponseBytes (64 KiB) and valid UTF-8;
+//   - a single top-level RFC 7493 JSON object with no trailing tokens or garbage;
+//   - rejection of duplicate JSON keys at all nesting levels (including escaped names);
+//   - exact lowercase "success" boolean field (true or false);
+//   - valid "error-codes" JSON array of strings (even when success is true;
+//     contradictory success:true with non-empty error-codes fails closed);
+//   - strict types on optional fields (challenge_ts RFC3339 string, hostname string,
+//     action string, cdata string, metadata JSON object).
+//
+// On success:true, err is nil and Response.Success() is true. On success:false,
+// Response.Success() is false and err wraps [ErrRejected] with non-empty codes
+// (falling back to [Unexpected] when error-codes is empty or omitted).
+//
+// PHP equivalent: response decoding in Client::siteverify().
+func ParseResponse(status int, body []byte) (Response, error) {
+	failUnavailable := func() (Response, error) {
+		return FailureResponse(InternalError), newVerifyError(ErrUnavailable, nil, "", InternalError)
+	}
+
+	if status != http.StatusOK {
+		return failUnavailable()
+	}
+	if len(body) == 0 || len(body) > MaxResponseBytes || !utf8.Valid(body) {
+		return failUnavailable()
+	}
+
+	dec := jsontext.NewDecoder(bytes.NewReader(body))
+
+	tok, err := dec.ReadToken()
+	if err != nil || tok.Kind() != '{' {
+		return failUnavailable()
+	}
+
+	var (
+		hasSuccess  bool
+		successVal  bool
+		errorCodes  []ErrorCode
+		challengeTS time.Time
+		hostname    string
+		action      string
+		cdata       string
+		metadata    []byte
+	)
+
+	for {
+		tok, err = dec.ReadToken()
+		if err != nil {
+			return failUnavailable()
+		}
+		if tok.Kind() == '}' {
+			break
+		}
+		if tok.Kind() != '"' {
+			return failUnavailable()
+		}
+		key := tok.String()
+
+		switch key {
+		case "success":
+			valTok, err := dec.ReadToken()
+			if err != nil {
+				return failUnavailable()
+			}
+			switch valTok.Kind() {
+			case 't':
+				hasSuccess = true
+				successVal = true
+			case 'f':
+				hasSuccess = true
+				successVal = false
+			default:
+				return failUnavailable()
+			}
+
+		case "error-codes":
+			codes, ok := readErrorCodesArray(dec)
+			if !ok {
+				return failUnavailable()
+			}
+			errorCodes = codes
+
+		case "challenge_ts":
+			s, isNull, ok := readOptionalString(dec)
+			if !ok {
+				return failUnavailable()
+			}
+			if !isNull && s != "" {
+				parsed, err := time.Parse(time.RFC3339Nano, s)
+				if err != nil {
+					return failUnavailable()
+				}
+				challengeTS = parsed.UTC()
+			}
+
+		case "hostname":
+			s, _, ok := readOptionalString(dec)
+			if !ok {
+				return failUnavailable()
+			}
+			hostname = s
+
+		case "action":
+			s, _, ok := readOptionalString(dec)
+			if !ok {
+				return failUnavailable()
+			}
+			action = s
+
+		case "cdata":
+			s, _, ok := readOptionalString(dec)
+			if !ok {
+				return failUnavailable()
+			}
+			cdata = s
+
+		case "metadata":
+			kind := dec.PeekKind()
+			if kind == 'n' {
+				if _, err := dec.ReadToken(); err != nil {
+					return failUnavailable()
+				}
+				continue
+			}
+			if kind != '{' {
+				return failUnavailable()
+			}
+			raw, err := dec.ReadValue()
+			if err != nil {
+				return failUnavailable()
+			}
+			// Clone immediately because ReadValue's buffer aliases Decoder state.
+			metadata = bytes.Clone(raw)
+
+		default:
+			// SkipValue still validates RFC 7493 syntax and nested duplicate keys.
+			if err := dec.SkipValue(); err != nil {
+				return failUnavailable()
+			}
+		}
+	}
+
+	// Enforce strict EOF with no trailing JSON value or garbage bytes.
+	if _, err := dec.ReadToken(); err != io.EOF {
+		return failUnavailable()
+	}
+
+	if !hasSuccess {
+		return failUnavailable()
+	}
+
+	if successVal {
+		if len(errorCodes) > 0 {
+			return failUnavailable()
+		}
+		return Response{
+			success:     true,
+			challengeTS: challengeTS,
+			hostname:    hostname,
+			action:      action,
+			cdata:       cdata,
+			metadata:    metadata,
+		}, nil
+	}
+
+	codesForErr := errorCodes
+	if len(codesForErr) == 0 {
+		codesForErr = []ErrorCode{Unexpected}
+	}
+	resp := Response{
+		success:     false,
+		errorCodes:  errorCodes,
+		challengeTS: challengeTS,
+		hostname:    hostname,
+		action:      action,
+		cdata:       cdata,
+		metadata:    metadata,
+	}
+	return resp, newVerifyError(ErrRejected, nil, "", codesForErr...)
+}
+
+func readErrorCodesArray(dec *jsontext.Decoder) ([]ErrorCode, bool) {
+	openTok, err := dec.ReadToken()
+	if err != nil || openTok.Kind() != '[' {
+		return nil, false
+	}
+	var codes []ErrorCode
+	for {
+		tok, err := dec.ReadToken()
+		if err != nil {
+			return nil, false
+		}
+		if tok.Kind() == ']' {
+			return codes, true
+		}
+		if tok.Kind() != '"' {
+			return nil, false
+		}
+		s := tok.String()
+		if s == "" {
+			return nil, false
+		}
+		codes = append(codes, ErrorCode(s))
+	}
+}
+
+func readOptionalString(dec *jsontext.Decoder) (string, bool, bool) {
+	tok, err := dec.ReadToken()
+	if err != nil {
+		return "", false, false
+	}
+	if tok.Kind() == 'n' {
+		return "", true, true
+	}
+	if tok.Kind() != '"' {
+		return "", false, false
+	}
+	return tok.String(), false, true
+}

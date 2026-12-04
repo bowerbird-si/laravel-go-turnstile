@@ -1,0 +1,2527 @@
+{
+    "group": "siteverify",
+    "description": "siteverify parity cases",
+    "cases": [
+        {
+            "id": "siteverify_success_minimal",
+            "ability": "client.siteverify.success",
+            "description": "HTTP 200 with boolean success true and empty error-codes.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "73"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "XXXX.DUMMY.TOKEN.XXXX"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=XXXX.DUMMY.TOKEN.XXXX"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 21,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_success_full_metadata",
+            "ability": "client.siteverify.success",
+            "description": "HTTP 200 with success true and full Cloudflare metadata fields.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "73"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "XXXX.DUMMY.TOKEN.XXXX"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=XXXX.DUMMY.TOKEN.XXXX"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 21,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_failure_invalid_response",
+            "ability": "client.siteverify.failure",
+            "description": "HTTP 200 with success false and invalid-input-response.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "61"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "2x0000000000000000000000000000000AA",
+                        "response": "bad-token"
+                    },
+                    "body": "secret=2x0000000000000000000000000000000AA&response=bad-token"
+                }
+            ],
+            "config_secret": "2x0000000000000000000000000000000AA",
+            "constructor_secret": "2x0000000000000000000000000000000AA",
+            "token_length": 9,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "invalid-input-response"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "invalid-input-response"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_failure_multiple_codes",
+            "ability": "client.siteverify.failure",
+            "description": "HTTP 200 with success false and multiple error-codes.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "61"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "2x0000000000000000000000000000000AA",
+                        "response": "bad-token"
+                    },
+                    "body": "secret=2x0000000000000000000000000000000AA&response=bad-token"
+                }
+            ],
+            "config_secret": "2x0000000000000000000000000000000AA",
+            "constructor_secret": "2x0000000000000000000000000000000AA",
+            "token_length": 9,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "missing-input-secret",
+                "bad-request"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "missing-input-secret",
+                    "bad-request"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_failure_empty_error_codes",
+            "ability": "client.siteverify.failure",
+            "description": "HTTP 200 with success false and empty error-codes array.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "61"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "2x0000000000000000000000000000000AA",
+                        "response": "bad-token"
+                    },
+                    "body": "secret=2x0000000000000000000000000000000AA&response=bad-token"
+                }
+            ],
+            "config_secret": "2x0000000000000000000000000000000AA",
+            "constructor_secret": "2x0000000000000000000000000000000AA",
+            "token_length": 9,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_failure_missing_error_codes",
+            "ability": "client.siteverify.failure",
+            "description": "HTTP 200 with success false and omitted error-codes key.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "61"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "2x0000000000000000000000000000000AA",
+                        "response": "bad-token"
+                    },
+                    "body": "secret=2x0000000000000000000000000000000AA&response=bad-token"
+                }
+            ],
+            "config_secret": "2x0000000000000000000000000000000AA",
+            "constructor_secret": "2x0000000000000000000000000000000AA",
+            "token_length": 9,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_strict_bool_string_true",
+            "ability": "client.siteverify.strict-bool",
+            "description": "String \"true\" for success must not pass.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_strict_bool_int_one",
+            "ability": "client.siteverify.strict-bool",
+            "description": "Integer 1 for success must not pass.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_strict_bool_null",
+            "ability": "client.siteverify.strict-bool",
+            "description": "Null for success must not pass.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_strict_bool_missing",
+            "ability": "client.siteverify.strict-bool",
+            "description": "Missing success field must not pass.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_malformed_json",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with non-JSON body.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_empty_body_200",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with empty body.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_scalar_error_codes",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with scalar string error-codes (PHP casts to array).",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "bad-request"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "bad-request"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_object_error_codes",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with JSON object error-codes (PHP casts to array).",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": {
+                "a": "bad-request"
+            },
+            "to_array": {
+                "success": false,
+                "error-codes": {
+                    "a": "bad-request"
+                }
+            }
+        },
+        {
+            "id": "siteverify_http_201",
+            "ability": "client.siteverify.fail-closed",
+            "description": "HTTP 201 Created is not 200 OK and fails closed in one attempt.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "internal-error"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_http_302",
+            "ability": "client.siteverify.fail-closed",
+            "description": "Unfollowed HTTP 302 redirect fails closed in one attempt.",
+            "attempt_count": 18,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                },
+                {
+                    "method": "GET",
+                    "url": "https://example.com/redirect",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "example.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": ""
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "internal-error"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_http_400",
+            "ability": "client.siteverify.retry",
+            "description": "HTTP 400 Bad Request (PHP retries 3 attempts; ports stop after 1 attempt).",
+            "attempt_count": 3,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "internal-error"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_http_408_then_200",
+            "ability": "client.siteverify.retry",
+            "description": "Transient HTTP 408 followed by HTTP 200 succeeds on retry.",
+            "attempt_count": 2,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_http_429_then_200",
+            "ability": "client.siteverify.retry",
+            "description": "Transient HTTP 429 followed by HTTP 200 succeeds on retry.",
+            "attempt_count": 2,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_http_500_exhausted",
+            "ability": "client.siteverify.fail-closed",
+            "description": "Three consecutive HTTP 500 responses fail closed with internal-error.",
+            "attempt_count": 3,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "internal-error"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_http_500_then_200",
+            "ability": "client.siteverify.retry",
+            "description": "Two HTTP 500 responses followed by HTTP 200 succeed on the third attempt.",
+            "attempt_count": 3,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_connection_error",
+            "ability": "client.siteverify.fail-closed",
+            "description": "Repeated transport connection failures fail closed with internal-error.",
+            "attempt_count": 3,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                },
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "internal-error"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_constructor_secret_bug",
+            "ability": "client.constructor-secret",
+            "description": "PHP ignores Client::__construct($secret) and sends config services.turnstile.secret.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "38"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "secret-from-config",
+                        "response": "tok"
+                    },
+                    "body": "secret=secret-from-config&response=tok"
+                }
+            ],
+            "config_secret": "secret-from-config",
+            "constructor_secret": "secret-from-constructor",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_missing_config_secret",
+            "ability": "config.secret",
+            "description": "Absent services.turnstile.secret in PHP sends null secret; ports fail locally.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "12"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": null,
+                        "response": "tok"
+                    },
+                    "body": "response=tok"
+                }
+            ],
+            "config_secret": null,
+            "constructor_secret": "",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "missing-input-secret"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "missing-input-secret"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_dummy_token",
+            "ability": "client.dummy",
+            "description": "Client::dummy() and ClientInterface::RESPONSE_DUMMY_TOKEN return XXXX.DUMMY.TOKEN.XXXX.",
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX"
+        },
+        {
+            "id": "siteverify_http_200_internal_error",
+            "ability": "client.siteverify.fail-closed",
+            "description": "HTTP 200 with success false and internal-error is a terminal verdict: no HTTP retry.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "internal-error"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "internal-error"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_contradictory_success_with_codes",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with success true plus a non-empty error-codes list (undocumented shape).",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_duplicate_success_keys_true",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with the success key twice, both true.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_duplicate_success_keys_last_false",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with an escaped duplicate key (\\u0073uccess) whose last value wins in PHP.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_trailing_json",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with valid JSON followed by trailing data.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_json_array_body",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with a JSON array instead of an object.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_invalid_utf8_body",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with invalid UTF-8 bytes in the body.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_error_code_non_string",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with success false and a non-string error code.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                123
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    123
+                ]
+            }
+        },
+        {
+            "id": "siteverify_wrong_case_key",
+            "ability": "client.siteverify.strict-bool",
+            "description": "HTTP 200 with Success capitalized: PHP misses the key and fails open.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [],
+            "to_array": {
+                "success": false,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_oversized_body",
+            "ability": "client.siteverify.malformed-body",
+            "description": "HTTP 200 with a JSON body over 64 KiB.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_non_empty_metadata_types",
+            "ability": "client.siteverify.success",
+            "description": "HTTP 200 with success true where optional metadata fields have non-string types.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_long_token_2048",
+            "ability": "client.siteverify.request-format",
+            "description": "A 2048-byte token is forwarded unchanged.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "2100"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 2048,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_unicode_token",
+            "ability": "client.siteverify.request-format",
+            "description": "A multibyte UTF-8 token is forwarded URL-encoded.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "80"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tøkén-éè"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=t%C3%B8k%C3%A9n-%C3%A9%C3%A8"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 12,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_empty_token",
+            "ability": "client.siteverify.request-format",
+            "description": "An empty token is still sent as the response field.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "52"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": ""
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response="
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 0,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": false,
+            "error_codes": [
+                "missing-input-response"
+            ],
+            "to_array": {
+                "success": false,
+                "error-codes": [
+                    "missing-input-response"
+                ]
+            }
+        },
+        {
+            "id": "siteverify_control_char_token",
+            "ability": "client.siteverify.request-format",
+            "description": "A token with control characters is forwarded URL-encoded.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "72"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "a\tb\nc\r\u0000d\u000be"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=a%09b%0Ac%0D%00d%0Be"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 10,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_text_html_content_type",
+            "ability": "client.siteverify.success",
+            "description": "HTTP 200 with a valid success body but a text/html Content-Type: PHP does not parse it and fails with no codes.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        },
+        {
+            "id": "siteverify_no_content_type",
+            "ability": "client.siteverify.success",
+            "description": "HTTP 200 with a valid success body and no Content-Type header: PHP does not parse it.",
+            "attempt_count": 1,
+            "requests": [
+                {
+                    "method": "POST",
+                    "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    "headers": {
+                        "accept": [
+                            "application/json"
+                        ],
+                        "content-length": [
+                            "55"
+                        ],
+                        "content-type": [
+                            "application/x-www-form-urlencoded"
+                        ],
+                        "host": [
+                            "challenges.cloudflare.com"
+                        ],
+                        "user-agent": [
+                            "GuzzleHttp/8"
+                        ]
+                    },
+                    "form": {
+                        "secret": "1x0000000000000000000000000000000AA",
+                        "response": "tok"
+                    },
+                    "body": "secret=1x0000000000000000000000000000000AA&response=tok"
+                }
+            ],
+            "config_secret": "1x0000000000000000000000000000000AA",
+            "constructor_secret": "1x0000000000000000000000000000000AA",
+            "token_length": 3,
+            "response_class": "RyanChandler\\LaravelCloudflareTurnstile\\Responses\\SiteverifyResponse",
+            "success": true,
+            "error_codes": [],
+            "to_array": {
+                "success": true,
+                "error-codes": []
+            }
+        }
+    ]
+}

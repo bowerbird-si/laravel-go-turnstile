@@ -1,0 +1,158 @@
+{
+    "group": "fake",
+    "description": "fake parity cases",
+    "cases": [
+        {
+            "id": "fake_default_pass",
+            "ability": "testing.fake.default",
+            "description": "A fresh FakeClient passes any token.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": true,
+            "error_codes": []
+        },
+        {
+            "id": "fake_default_pass_empty_token",
+            "ability": "testing.fake.transitions",
+            "description": "A fresh FakeClient also passes an empty token; the ports reject an empty token before asking the fake.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [],
+            "token": "",
+            "success": true,
+            "error_codes": []
+        },
+        {
+            "id": "fake_fail",
+            "ability": "testing.fake.fail",
+            "description": "FakeClient::fail() returns invalid-input-response.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "fail"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": false,
+            "error_codes": [
+                "invalid-input-response"
+            ]
+        },
+        {
+            "id": "fake_expired",
+            "ability": "testing.fake.expired",
+            "description": "FakeClient::expired() returns timeout-or-duplicate.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "expired"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": false,
+            "error_codes": [
+                "timeout-or-duplicate"
+            ]
+        },
+        {
+            "id": "fake_fail_then_pass",
+            "ability": "testing.fake.transitions",
+            "description": "FakeClient::fail()->pass() passes again.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "fail"
+                },
+                {
+                    "step": "pass"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": true,
+            "error_codes": []
+        },
+        {
+            "id": "fake_pass_then_fail",
+            "ability": "testing.fake.transitions",
+            "description": "FakeClient::pass()->fail() fails with invalid-input-response.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "pass"
+                },
+                {
+                    "step": "fail"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": false,
+            "error_codes": [
+                "invalid-input-response"
+            ]
+        },
+        {
+            "id": "fake_expired_then_pass",
+            "ability": "testing.fake.transitions",
+            "description": "PHP FakeClient::expired()->pass() stays expired; the ports switch to passing.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "expired"
+                },
+                {
+                    "step": "pass"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": false,
+            "error_codes": [
+                "timeout-or-duplicate"
+            ]
+        },
+        {
+            "id": "fake_expired_then_fail",
+            "ability": "testing.fake.transitions",
+            "description": "PHP FakeClient::expired()->fail() stays expired; the ports switch to invalid-input-response.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "expired"
+                },
+                {
+                    "step": "fail"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": false,
+            "error_codes": [
+                "timeout-or-duplicate"
+            ]
+        },
+        {
+            "id": "fake_fail_then_expired",
+            "ability": "testing.fake.transitions",
+            "description": "FakeClient::fail()->expired() reports timeout-or-duplicate.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "steps": [
+                {
+                    "step": "fail"
+                },
+                {
+                    "step": "expired"
+                }
+            ],
+            "token": "XXXX.DUMMY.TOKEN.XXXX",
+            "success": false,
+            "error_codes": [
+                "timeout-or-duplicate"
+            ]
+        },
+        {
+            "id": "fake_dummy",
+            "ability": "testing.fake.dummy",
+            "description": "FakeClient::dummy() returns XXXX.DUMMY.TOKEN.XXXX.",
+            "class": "RyanChandler\\LaravelCloudflareTurnstile\\Testing\\FakeClient",
+            "dummy": "XXXX.DUMMY.TOKEN.XXXX"
+        }
+    ]
+}
