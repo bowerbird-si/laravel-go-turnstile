@@ -219,10 +219,11 @@ func ResolveVerifyOptions(opts ...VerifyOption) (VerifyParams, error) {
 
 // RemoteIP sets the optional remoteip parameter sent to Cloudflare siteverify.
 //
-// Passing "" omits remoteip. Any non-empty value must parse with
-// [netip.ParseAddr] and be a specified IP address; IPv4-mapped IPv6 addresses
-// are unmapped and IPv6 zones are stripped before sending. An invalid non-empty
-// address fails closed with [ErrInvalidRemoteIP] before any network request.
+// Passing "" omits remoteip. Any other value must parse with [netip.ParseAddr]
+// and be a specified IP address: IPv4-mapped IPv6 addresses are unmapped and
+// IPv6 zones are stripped before sending. An address that does not parse or is
+// unspecified (0.0.0.0, ::) fails closed with [ErrInvalidRemoteIP] before any
+// request is made.
 func RemoteIP(ip string) VerifyOption {
 	return func(c *verifyConfig) {
 		if ip == "" {
@@ -279,9 +280,9 @@ func ExpectCData(cdata string) VerifyOption {
 	}
 }
 
-// ExpectHostnames overrides the client's hostname allowlist for a single
-// verification call (ASCII case-insensitive). Passing no arguments clears the
-// per-call override.
+// ExpectHostnames overrides the client's hostname allowlist for one
+// verification call (ASCII case-insensitive). Passing no arguments turns the
+// hostname check off for that call.
 func ExpectHostnames(hosts ...string) VerifyOption {
 	return func(c *verifyConfig) {
 		cleaned := make([]string, 0, len(hosts))

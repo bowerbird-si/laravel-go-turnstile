@@ -5,6 +5,7 @@ import (
 	"errors"
 	"html/template"
 	"slices"
+	"strings"
 
 	"go.laravel.com/vite"
 
@@ -31,7 +32,7 @@ func (s *service) viewFuncs(ctx context.Context) template.FuncMap {
 			if err != nil {
 				return "", err
 			}
-			if !slices.ContainsFunc(attrs, func(a turnstile.Attr) bool { return a.Name == "nonce" }) {
+			if !slices.ContainsFunc(attrs, func(a turnstile.Attr) bool { return strings.EqualFold(a.Name, "nonce") }) {
 				if nonce := vite.CSPNonce(ctx); nonce != "" {
 					attrs = append(attrs, turnstile.Attr{Name: "nonce", Value: nonce})
 				}

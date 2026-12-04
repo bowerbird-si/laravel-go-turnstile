@@ -117,11 +117,12 @@ func (r ValidationRule) Validate(ctx context.Context, field validation.Field) er
 	}
 
 	hostnames := svc.hostnames
-	if r.hasHostnames {
-		hostnames = r.hostnames
-	}
 	opts := make([]turnstile.VerifyOption, 0, 4)
-	if len(hostnames) > 0 {
+	if r.hasHostnames {
+		// The field's own list replaces the application's; an empty one accepts any hostname.
+		hostnames = r.hostnames
+		opts = append(opts, turnstile.ExpectHostnames(hostnames...))
+	} else if len(hostnames) > 0 {
 		opts = append(opts, turnstile.ExpectHostnames(hostnames...))
 	}
 	if r.action != "" {
@@ -163,7 +164,11 @@ func (r ValidationRule) Validate(ctx context.Context, field validation.Field) er
 			// Verifier, or a cancelled request. The validator reports it.
 			return err
 		}
-		if codes := turnstile.Codes(err); slices.ContainsFunc(codes, turnstile.ErrorCode.IsConfigurationError) {
+		// A problem with the secret key is for the operator; a visitor cannot fix it.
+		if errors.Is(err, turnstile.ErrMissingSecret) {
+			slog.ErrorContext(ctx, "turnstile: no secret key is configured, so every verification fails",
+				"field", field.Path)
+		} else if codes := turnstile.Codes(err); slices.ContainsFunc(codes, turnstile.ErrorCode.IsConfigurationError) {
 			slog.ErrorContext(ctx, "turnstile: Cloudflare rejected the secret key",
 				"codes", codeNames(codes), "field", field.Path)
 		}
@@ -198,10 +203,13 @@ func isUsableIP(ip string) bool {
 	return err == nil && addr.IsValid() && !addr.IsUnspecified()
 }
 
+// codeNames lists the configuration error codes in codes, as text.
 func codeNames(codes []turnstile.ErrorCode) []string {
-	names := make([]string, len(codes))
-	for i, code := range codes {
-		names[i] = string(code)
+	var names []string
+	for _, code := range codes {
+		if code.IsConfigurationError() {
+			names = append(names, string(code))
+		}
 	}
 	return names
 }

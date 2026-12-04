@@ -72,6 +72,7 @@ const contactView = `<form method="post" action="/contact">
 <input name="message" value="{{old "message"}}">
 {{ turnstileWidget "data-action" "contact" "class" "mt-4" }}
 {{ turnstileScripts }}
+{{ turnstileScripts "Nonce" "given-nonce" }}
 site key: {{ turnstileSiteKey }}
 </form>`
 
@@ -413,6 +414,13 @@ func TestExpectations(t *testing.T) {
 	})})
 	client.From("/contact").Post("/contact", form("hello", "a.real.token")).
 		AssertInvalidMessage(tokenField, msgUnexpected)
+
+	// A field's own list replaces the application's; an empty one accepts any hostname.
+	anyHost := laravelturnstile.Rule().Hostnames()
+	client = newApp(t, appOptions{pkg: withServer(srv, func(cfg *laravelturnstile.Config) {
+		cfg.Hostnames = []string{"example.com"}
+	}), rule: &anyHost})
+	client.PostJSON("/api/contact", jsonForm(turnstiletest.DummyToken)).AssertOK()
 }
 
 // ignoringVerifier passes every token without looking at its options.
@@ -613,8 +621,10 @@ func TestViewFunctionsAndNonce(t *testing.T) {
 	if !strings.Contains(res.Body, `<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="n0nce-42"></script>`) {
 		t.Errorf("script tag lacks the CSP nonce:\n%s", res.Body)
 	}
-	if strings.Count(res.Body, "nonce=") != 1 {
-		t.Errorf("expected exactly one nonce:\n%s", res.Body)
+	// An explicit nonce pair wins over the CSP nonce, whatever its case.
+	if strings.Count(res.Body, "nonce=") != 2 || strings.Count(res.Body, "n0nce-42") != 1 ||
+		!strings.Contains(res.Body, `async defer nonce="given-nonce"></script>`) {
+		t.Errorf("want the CSP nonce on the first tag and the given nonce, once, on the second:\n%s", res.Body)
 	}
 
 	// Without a site key the widget cannot render, so the page is a server error.
