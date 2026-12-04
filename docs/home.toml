@@ -1,0 +1,71 @@
+tagline = "Verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go"
+lead = "A Go port of `ryangjchandler/laravel-cloudflare-turnstile`, tested against fixtures the PHP package generates. A verification succeeds only when Cloudflare answered HTTP 200 with `success: true` and every expectation matched. The root package imports only the Go standard library."
+install = "go get github.com/bowerbird-si/laravel-go-turnstile@main"
+
+[[feature]]
+title = "Fails closed"
+text = "Every reply that is not a well-formed HTTP 200 JSON object fails with `internal-error`. Connection failures, timeouts and redirects fail too."
+
+[[feature]]
+title = "Bounded requests"
+text = "A connect, a per-attempt and a total deadline (3s, 5s and 10s by default). Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried, with one idempotency key per verification."
+
+[[feature]]
+title = "An implicit validation rule"
+text = "`laravelturnstile.Rule()` fails a missing, blank or malformed token without calling Cloudflare, and checks the action, cdata and hostname you expect."
+
+[[feature]]
+title = "Widget and script tags"
+text = "`turnstileWidget` and `turnstileScripts` render from an attribute allowlist, escape every value and add the render's CSP nonce to the script tag."
+
+[[feature]]
+title = "The secret stays secret"
+text = "`turnstile.Secret` prints as `[REDACTED]` in `fmt`, `log/slog` and JSON. Errors never contain the secret, the token or the reply."
+
+[[feature]]
+title = "A fake for tests"
+text = "`turnstiletest.New()` passes, fails or expires tokens in memory and records each call. A production application refuses it, and refuses Cloudflare's test keys."
+
+[[example]]
+title = "A form in Laravel for Go"
+text = "Install the package and add the rule to the token field. The view renders `{{ turnstileWidget }}` and `{{ turnstileScripts }}`."
+lang = "go"
+code = '''
+// bootstrap/app.go
+Packages: []laravel.Package{laravelturnstile.New()},
+
+type ContactRequest struct {
+	Message   string `json:"message"`
+	Turnstile string `json:"cf-turnstile-response"`
+}
+
+func (f *ContactRequest) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Message, rule.Required),
+		rule.Field(&f.Turnstile, laravelturnstile.Rule().Action("contact")),
+	)
+}
+'''
+
+[[example]]
+title = "The standard library"
+text = "`err` is nil if and only if the visitor passed the challenge."
+lang = "go"
+code = '''
+client, err := turnstile.New(
+	turnstile.NewSecret(os.Getenv("TURNSTILE_SECRET_KEY")),
+	turnstile.WithHostnames("example.com"),
+)
+if err != nil {
+	log.Fatal(err)
+}
+
+_, err = client.Verify(r.Context(),
+	r.PostFormValue(turnstile.ResponseField),
+	turnstile.ExpectAction("contact"),
+)
+if err != nil {
+	http.Error(w, turnstile.EnglishMessages().For(turnstile.Codes(err)[0]), http.StatusUnprocessableEntity)
+	return
+}
+'''

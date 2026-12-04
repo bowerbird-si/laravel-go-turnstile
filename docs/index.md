@@ -1,9 +1,27 @@
 # laravel-go-turnstile
 
-Go port of [`ryangjchandler/laravel-cloudflare-turnstile`](https://github.com/ryangjchandler/laravel-cloudflare-turnstile): verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go, with a fail-closed validation rule, the widget and script tags, and a test fake.
+Verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go, with a validation rule, the widget and script tags, and a test fake.
+
+It is a Go port of [`ryangjchandler/laravel-cloudflare-turnstile`](https://github.com/ryangjchandler/laravel-cloudflare-turnstile),
+tested against fixtures the PHP package generates. A verification succeeds only when Cloudflare answered
+HTTP 200 with `success: true` and every expectation matched; anything else fails.
+
+The module has three packages:
+
+| Package | What |
+| --- | --- |
+| `turnstile` | The client, the widget and script tags, and the messages. Standard library only. |
+| `laravelturnstile` | The Laravel for Go package: settings from `TURNSTILE_*`, the rule and the template functions. |
+| `turnstiletest` | An in-memory fake for tests. |
+
+Install the pre-release from the main branch.
 
 | If you want to… | Read |
 | --- | --- |
-| Install the package and use it for the first time | [Getting started](getting-started.md) |
+| Install the package and verify a first token | [Getting started](getting-started.md) |
+| Use it in a Laravel for Go app: the rule, the views, the verifier | [Laravel for Go](laravel.md) |
+| Change keys, hostnames, timeouts, retries and messages | [Configuration](configuration.md) |
+| Test forms that have a Turnstile widget | [Testing](testing.md) |
 | Find the Go equivalent of a PHP call | [Migrating from PHP](migrating-from-php.md) |
+
 Community package, not affiliated with Laravel.

@@ -1,6 +1,151 @@
 # Migrating from PHP
 
-This page lists each ryangjchandler/laravel-cloudflare-turnstile call and its Go equivalent, for code moving from PHP.
+Each ryangjchandler/laravel-cloudflare-turnstile call and its Go equivalent, followed by every place where the Go port behaves differently.
+
+The Go names live in three packages: `turnstile` (the root), `laravelturnstile` and `turnstiletest`.
+
+## Setup
 
 | PHP | Go |
 | --- | --- |
+| `composer require ryangjchandler/laravel-cloudflare-turnstile` | `go get github.com/bowerbird-si/laravel-go-turnstile@main` |
+| `LaravelCloudflareTurnstileServiceProvider` | `laravelturnstile.New()` in `laravel.Options.Packages` |
+| `'turnstile' => ['key' => env('TURNSTILE_SITE_KEY'), ...]` in `config/services.php` | Nothing: the package reads `TURNSTILE_SITE_KEY` itself |
+| `services.turnstile.key` / `config('services.turnstile.key')` | `Config.SiteKey`; `laravelturnstile.SiteKey(ctx)` or `{{ turnstileSiteKey }}` to read it |
+| `services.turnstile.secret` | `Config.SecretKey`, from `TURNSTILE_SECRET_KEY` |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The same variables |
+| (none) | `TURNSTILE_HOSTNAMES`, `TURNSTILE_SEND_REMOTE_IP`, `TURNSTILE_LOCALE`, `TURNSTILE_CONNECT_TIMEOUT`, `TURNSTILE_TIMEOUT`, `TURNSTILE_TOTAL_TIMEOUT`, `TURNSTILE_ATTEMPTS`: see [Configuration](configuration.md) |
+| Binding your own `ClientInterface` in the container | `cfg.Verifier = yourVerifier` (a `laravelturnstile.Verifier`) |
+
+## The client and the facade
+
+| PHP | Go |
+| --- | --- |
+| `new Client($secret)` | `turnstile.New(turnstile.NewSecret(secret), opts...)`, which returns an error |
+| `$client->siteverify($token)` | `client.Verify(ctx, token, opts...)`, which returns `(turnstile.Response, error)` |
+| `Turnstile::siteverify($token)` | `laravelturnstile.Verify(ctx, token, opts...)` |
+| `app(ClientInterface::class)` | `laravelturnstile.From(ctx)` |
+| `Turnstile::dummy()`, `$client->dummy()` | `laravelturnstile.Dummy()`, `client.Dummy()` |
+| `ClientInterface::RESPONSE_DUMMY_TOKEN` | `turnstile.DummyToken` (or `turnstiletest.DummyToken`) |
+
+In PHP you test `$response->success`. In Go, test the error: it is nil if and only if the token was
+verified.
+
+```go
+resp, err := client.Verify(ctx, token)
+if err != nil {
+	codes := turnstile.Codes(err) // never empty
+	// …
+}
+```
+
+## The response
+
+| PHP | Go |
+| --- | --- |
+| `SiteverifyResponse` | `turnstile.Response` |
+| `$response->success` | `resp.Success()` |
+| `$response->errorCodes` | `resp.ErrorCodes()`, or `turnstile.Codes(err)` |
+| `$response->toArray()` | `resp.ToMap()` |
+| `new SiteverifyResponse($success, $errorCodes)` | `turnstile.NewResponse(success, codes...)` |
+| `SiteverifyResponse::success()` | `turnstile.SuccessResponse()` |
+| `SiteverifyResponse::failure($errorCodes)` | `turnstile.FailureResponse(codes...)` |
+
+`turnstile.Response` also has `Hostname()`, `Action()`, `CData()`, `ChallengeTS()` and `Metadata()`.
+`NewResponse(true, codes...)` with any code gives a failed response.
+
+## Testing
+
+| PHP | Go |
+| --- | --- |
+| `Turnstile::fake()` | `fake := turnstiletest.New()`, installed with `cfg.Verifier = fake` |
+| `->pass()` | `fake.Pass()` |
+| `->fail()` | `fake.Fail()`, or `fake.Fail(codes...)` for other codes |
+| `->expired()` | `fake.Expire()` |
+| (none) | `fake.Respond(resp, err)`, `fake.Tokens()`, `fake.Calls()`, `fake.Reset()` |
+
+See [Testing](testing.md).
+
+## Validation
+
+| PHP | Go |
+| --- | --- |
+| `'cf-turnstile-response' => ['required', new Turnstile]` | `rule.Field(&f.Turnstile, laravelturnstile.Rule())`; `rule.Required` is not needed |
+| (none) | `Rule().Action(...)`, `.CData(...)`, `.Hostnames(...)`, `.RemoteIP(...)`, `.SendRemoteIP(...)`, `.Messages(...)` |
+| `cloudflare-turnstile::errors.<code>` translations, `en` and `ar` | `turnstile.EnglishMessages()`, `turnstile.ArabicMessages()`; the locale comes from `TURNSTILE_LOCALE` |
+| Published translation overrides | `cfg.Messages`, or `Rule().Messages(...)` for one field |
+
+See [Laravel for Go](laravel.md#the-rule).
+
+## Views
+
+| PHP | Go |
+| --- | --- |
+| `<x-turnstile.scripts />` | `{{ turnstileScripts }}`, or `turnstile.Script()` |
+| `<x-turnstile.scripts nonce="..." />` | `{{ turnstileScripts "nonce" "..." }}`; without it, the render's CSP nonce is used |
+| `<x-turnstile />` | `{{ turnstileWidget }}`, or `turnstile.Widget(siteKey)` |
+| `<x-turnstile data-action="login" />` | `{{ turnstileWidget "data-action" "login" }}` |
+| `data-cdata`, `data-callback`, `data-expired-callback`, `data-error-callback`, `data-theme`, `data-tabindex` | The same names, as pairs: `{{ turnstileWidget "data-theme" "dark" "data-tabindex" "1" }}` |
+| `class="..."` | `"class" "..."`, added after `cf-turnstile` |
+| `id="my_widget"` | `"id" "my_widget"`, rendered as the `id` attribute |
+| Other attributes | `dir`, `lang`, `title`, `role`, `tabindex`, `aria-*` and `data-*` only; anything else is an error |
+| `<x-turnstile wire:model="captcha" />` | No equivalent: Laravel for Go has no Livewire |
+| `<x-turnstile nonce="..." />` (for the Livewire script) | No equivalent: there is no Livewire script |
+| Publishing the views | A template function of your own named `turnstileWidget` or `turnstileScripts` replaces the package's |
+
+The callback attributes take a JavaScript function name. See
+[Configuration](configuration.md#the-widget-and-the-script-tag) for the exact rules.
+
+## What behaves differently
+
+These differences are deliberate. Each one is a `diverged` row in `parity.toml` with a test.
+
+**Verification**
+
+- **The client uses its own secret.** `turnstile.New(secret)` sends the secret it was built with on every
+  call.
+- **A missing secret key makes no request.** Outside production every verification fails with
+  `missing-input-secret`. A production application does not start without the key.
+- **The token is checked first.** The request is the same form POST with `Accept: application/json`. A
+  token that is not 1 to 2048 printable ASCII bytes is refused without a request. Each request also
+  carries an idempotency key, and a `remoteip` when you ask for one.
+- **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
+  nothing after it, no repeated key, a boolean `success` and an array of string `error-codes`. Any other
+  reply fails with `internal-error`.
+- **Unavailable means failed.** Every non-200 reply, connection failure and timeout fails with
+  `internal-error`. Redirects are never followed.
+- **Retries are bounded.** Three attempts in all, within a connect, a per-attempt and a total deadline
+  (3s, 5s and 10s by default). Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried, and
+  the attempts share one idempotency key.
+
+**Validation rule**
+
+- **A verification that did not succeed always fails.** When Cloudflare gave no error code, the field gets
+  the `unexpected` message.
+- **The rule is implicit.** A missing or blank token fails with `missing-input-response` and no request,
+  whether or not `rule.Required` is on the field.
+- **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 printable ASCII
+  bytes, fails with a validation message and no request.
+- **Messages come from Go.** Laravel for Go has no translator. The messages are `turnstile.Messages`,
+  chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and replaced through `Config.Messages` or
+  `Rule().Messages(...)`.
+
+**Views**
+
+- **The script tag takes a fixed set of attributes:** `nonce`, `crossorigin`, `integrity`,
+  `referrerpolicy`, `id` and `data-*`. The package sets `src`, `async` and `defer`. Values are escaped.
+  Without a `nonce`, the tag carries the render's CSP nonce.
+- **The widget takes a fixed set of attributes:** `id`, `class`, `dir`, `lang`, `title`, `role`,
+  `tabindex`, `aria-*` and `data-*`. `data-sitekey` always comes from the configuration, and a missing
+  site key is an error.
+- **To change the markup**, an application defines a template function with the same name instead of
+  publishing a view.
+- **`id` must be a JavaScript identifier** (`^[A-Za-z_][A-Za-z0-9_]*$`; a final newline is refused too),
+  and it is rendered as the element's `id` attribute.
+- **No Livewire.** Laravel for Go has no Livewire runtime, so `wire:model` is refused.
+
+**Testing**
+
+- **A fresh fake passes every well-formed token.** An empty token fails with `missing-input-response`
+  before the fake is asked.
+- **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome.

@@ -1,39 +1,138 @@
 # laravel-go-turnstile
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-turnstile/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-turnstile/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](docs/index.md) [![PHP parity: partial](https://img.shields.io/badge/parity-partial%20%C2%B7%200%20fixtures-yellow?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-turnstile/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-turnstile/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20146%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Go port of [`ryangjchandler/laravel-cloudflare-turnstile`](https://github.com/ryangjchandler/laravel-cloudflare-turnstile): verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go, with a fail-closed validation rule, the widget and script tags, and a test fake.
+Go port of [`ryangjchandler/laravel-cloudflare-turnstile`](https://github.com/ryangjchandler/laravel-cloudflare-turnstile):
+verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go, with a fail-closed validation
+rule, the widget and script tags, and a test fake. The root package `turnstile` imports only the Go
+standard library; `laravelturnstile` adds the Laravel for Go package and `turnstiletest` the fake. It is
+tested against fixtures that the PHP package itself generates.
 
-It aims to produce the same output as the PHP package on Laravel for Go, and is tested against fixtures
-that PHP itself generates.
-
-**Status:** in development, not released yet.
+**Status:** pre-release. Install from the main branch until the first release.
 
 ## Quick start
 
 ```sh
-go get github.com/bowerbird-si/laravel-go-turnstile
+go get github.com/bowerbird-si/laravel-go-turnstile@main
 ```
 
-```go
-package turnstile_test
+With the standard library: render the widget and the script tag, then verify the token the form sends.
 
+```go
 import (
 	"fmt"
+	"log"
+	"net/http"
+	"os"
 
 	"github.com/bowerbird-si/laravel-go-turnstile"
 )
 
-// The quick start: the README shows this example, and CI runs it.
 func Example() {
-	fmt.Println(turnstile.Version != "")
-	// Output: true
+	client, err := turnstile.New(
+		turnstile.NewSecret(os.Getenv("TURNSTILE_SECRET_KEY")),
+		turnstile.WithHostnames("example.com"),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// The widget and the script tag for the page.
+	widget, err := turnstile.Widget(os.Getenv("TURNSTILE_SITE_KEY"),
+		turnstile.Attr{Name: "data-action", Value: "contact"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	script, err := turnstile.Script()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	http.HandleFunc("POST /contact", func(w http.ResponseWriter, r *http.Request) {
+		_, err := client.Verify(r.Context(),
+			r.PostFormValue(turnstile.ResponseField),
+			turnstile.ExpectAction("contact"),
+		)
+		if err != nil {
+			// err is nil if and only if the visitor passed the challenge.
+			http.Error(w, turnstile.EnglishMessages().For(turnstile.Codes(err)[0]), http.StatusUnprocessableEntity)
+			return
+		}
+		fmt.Fprintln(w, "Thanks for your message.")
+	})
+	http.HandleFunc("GET /contact", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<form method="post" action="/contact">`, widget, script, `</form>`)
+	})
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }
 ```
 
-The same code is in [`example_test.go`](example_test.go); CI compiles it, and runs it when it has an `// Output:` line.
+With Laravel for Go: install the package, put the widget in the view, and add the rule to the form.
+
+```go
+import (
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/bowerbird-si/laravel-go-turnstile/laravelturnstile"
+)
+
+func Example() {
+	pkg := laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+		cfg.Hostnames = []string{"example.com"}
+	})
+
+	laravel.Run(laravel.Options{
+		Packages: []laravel.Package{pkg},
+		Routes: laravel.Routes{
+			Web: func(route *routing.Router, _ *config.Config) {
+				route.Post("/contact", func(r *web.Request) *web.Response {
+					if _, err := r.Validate[ContactRequest](); err != nil {
+						return web.Fail(err)
+					}
+					return web.Text("Thanks for your message.")
+				})
+			},
+		},
+	})
+}
+
+// ContactRequest is a form protected by Turnstile.
+type ContactRequest struct {
+	Message   string `json:"message"`
+	Turnstile string `json:"cf-turnstile-response"`
+}
+
+// Rules validates the form. The Turnstile rule needs no other rule: a missing or
+// blank token already fails.
+func (f *ContactRequest) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Message, rule.Required),
+		rule.Field(&f.Turnstile, laravelturnstile.Rule().Action("contact")),
+	)
+}
+```
+
+```html
+<form method="post" action="/contact">
+  {{ csrfField }}
+  <textarea name="message"></textarea>
+  {{ turnstileWidget "data-action" "contact" }}
+  {{ turnstileScripts }}
+  <button>Send</button>
+</form>
+```
+
+Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to the keys Cloudflare gave the site. The same code is
+in [`example_test.go`](example_test.go) and [`laravelturnstile/example_test.go`](laravelturnstile/example_test.go).
+CI compiles both examples but does not run them, because they need Cloudflare keys and a running server.
+The [guide](docs/index.md) covers the rule's options, the settings and testing.
 
 ## PHP parity
 
@@ -42,29 +141,96 @@ Follows [ryangjchandler/laravel-cloudflare-turnstile](https://github.com/ryangjc
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| partial | 40 | 0 | 0 | 40 | 0 | 2026-12-04 |
+| full | 40 | 24 | 16 | 0 | 146 | 2026-12-04 |
 
 Every ability is listed in [`parity.toml`](parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
 
+The PHP fixtures are generated by [laravel-rust-turnstile](https://github.com/bowerbird-si/laravel-rust-turnstile),
+the Rust port, which runs the PHP package in a pinned PHP project. Both ports test against the same files,
+copied unchanged into [`testdata/conformance`](testdata/conformance).
+
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+The port keeps the client, the facade calls, the rule, the components and the fake, and changes these on
+purpose. Each one is a `diverged` row in [`parity.toml`](parity.toml) with a test.
+
+**Verification**
+
+- **The client uses its own secret.** `turnstile.New(secret)` sends the secret it was built with on every
+  call.
+- **A missing secret key makes no request.** Outside production every verification fails with
+  `missing-input-secret`. A production application does not start without the key.
+- **The token is checked first.** The request is the same form POST with `Accept: application/json`. A
+  token that is not 1 to 2048 printable ASCII bytes is refused without a request. Each request also
+  carries an idempotency key, and a `remoteip` when you ask for one.
+- **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
+  nothing after it, no repeated key, a boolean `success` and an array of string `error-codes`. Any other
+  reply fails with `internal-error`.
+- **Unavailable means failed.** Every non-200 reply, connection failure and timeout fails with
+  `internal-error`. Redirects are never followed.
+- **Retries are bounded.** Three attempts in all, within a connect, a per-attempt and a total deadline
+  (3s, 5s and 10s by default). Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried, and
+  the attempts share one idempotency key.
+
+**Validation rule**
+
+- **A verification that did not succeed always fails.** When Cloudflare gave no error code, the field gets
+  the `unexpected` message.
+- **The rule is implicit.** A missing or blank token fails with `missing-input-response` and no request,
+  whether or not `rule.Required` is on the field.
+- **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 printable ASCII
+  bytes, fails with a validation message and no request.
+- **Messages come from Go.** Laravel for Go has no translator. The messages are `turnstile.Messages`,
+  chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and replaced through `Config.Messages` or
+  `Rule().Messages(...)`.
+
+**Views**
+
+- **The script tag takes a fixed set of attributes:** `nonce`, `crossorigin`, `integrity`,
+  `referrerpolicy`, `id` and `data-*`. The package sets `src`, `async` and `defer`. Values are escaped.
+  Without a `nonce`, the tag carries the render's CSP nonce.
+- **The widget takes a fixed set of attributes:** `id`, `class`, `dir`, `lang`, `title`, `role`,
+  `tabindex`, `aria-*` and `data-*`. `data-sitekey` always comes from the configuration, and a missing
+  site key is an error.
+- **To change the markup**, an application defines a template function with the same name
+  (`turnstileWidget` or `turnstileScripts`) instead of publishing a view.
+- **`id` must be a JavaScript identifier** (`^[A-Za-z_][A-Za-z0-9_]*$`; a final newline is refused too),
+  and it is rendered as the element's `id` attribute.
+- **No Livewire.** Laravel for Go has no Livewire runtime, so `wire:model` is refused.
+
+**Testing**
+
+- **A fresh fake passes every well-formed token.** An empty token fails with `missing-input-response`
+  before the fake is asked.
+- **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome.
+
+[Migrating from PHP](docs/migrating-from-php.md) maps each PHP call to its Go equivalent.
 
 ## Installation and configuration
 
-See the [guide](docs/index.md).
+```sh
+go get github.com/bowerbird-si/laravel-go-turnstile@main
+```
+
+The Laravel for Go package reads `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and seven optional
+variables. A production application does not start with one of Cloudflare's test keys, without a secret
+key or a verifier of its own, or without a site key unless it renders no widget. `turnstile.Secret` prints the secret key as
+`[REDACTED]` in `fmt`, `log/slog` and JSON, and errors never contain the key, the token or Cloudflare's
+reply. See the
+[guide](docs/index.md): [getting started](docs/getting-started.md), [Laravel for Go](docs/laravel.md),
+[configuration](docs/configuration.md) and [testing](docs/testing.md).
 
 ## Compatibility
 
 <!-- kit:compatibility -->
 | Module | Framework | Go |
 | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-turnstile` | none | 1.27 |
+| `github.com/bowerbird-si/laravel-go-turnstile` | `go.laravel.com` v0.2.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-2 tests · 0 PHP fixtures (counted by `kit readme`)
+46 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 ## Contributing
@@ -76,10 +242,13 @@ sure, open an issue first.
 
 ## Credits
 
-Based on [ryangjchandler/laravel-cloudflare-turnstile](https://github.com/ryangjchandler/laravel-cloudflare-turnstile). Its licence notice is in [NOTICE](NOTICE).
+Based on [ryangjchandler/laravel-cloudflare-turnstile](https://github.com/ryangjchandler/laravel-cloudflare-turnstile),
+MIT. Its licence notice is in [NOTICE](NOTICE).
 
 ## Status and licence
 
-Maintenance status: active. MIT licensed, see [LICENSE](LICENSE).
+Maintenance status: active. Pre-release: there is no tagged version yet, so install from the main branch
+(`go get github.com/bowerbird-si/laravel-go-turnstile@main`) until the first release. MIT licensed, see
+[LICENSE](LICENSE).
 
 Community package, not affiliated with Laravel.
