@@ -1,0 +1,2 @@
+go test fuzz v1
+string("ⳑ\u2451")

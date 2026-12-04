@@ -1,0 +1,2 @@
+go test fuzz v1
+string("𰰰\xf0\xb0\xb0\xf0")

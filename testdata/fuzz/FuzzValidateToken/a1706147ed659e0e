@@ -1,0 +1,2 @@
+go test fuzz v1
+string("摑⑈\u2451\xe2\xe20")

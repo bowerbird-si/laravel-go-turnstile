@@ -1,0 +1,6 @@
+go test fuzz v1
+string("\"00")
+string("dAtA-0")
+string("\"")
+string("ClAss")
+string("000000000000000000000000000")

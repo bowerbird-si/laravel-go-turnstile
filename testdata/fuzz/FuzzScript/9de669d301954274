@@ -1,0 +1,7 @@
+go test fuzz v1
+bool(true)
+string("A")
+string("dAtA-0")
+string("\"\"\"\"\"\"\"\"\"\"\"")
+string("id")
+string("0")

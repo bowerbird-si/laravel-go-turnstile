@@ -1,0 +1,7 @@
+go test fuzz v1
+bool(false)
+string("")
+string("nonCe")
+string("\"0\"")
+string("Crossorigin")
+string("0")

@@ -1,0 +1,6 @@
+go test fuzz v1
+string("0")
+string("data-aaaa")
+string("0")
+string("aaaaaaaa")
+string("0")
