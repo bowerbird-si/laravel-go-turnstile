@@ -85,7 +85,8 @@ func Widget(siteKey string, attrs ...Attr) (template.HTML, error) {
 		if !isAllowedWidgetAttr(norm) {
 			return "", ErrInvalidAttr
 		}
-		if _, isCallback := widgetCallbackAttrs[norm]; isCallback {
+		// A callback name and an id become JavaScript identifiers: both must be one.
+		if _, isCallback := widgetCallbackAttrs[norm]; isCallback || norm == "id" {
 			if !IsValidIdentifier(attr.Value) {
 				return "", ErrInvalidAttr
 			}

@@ -17,248 +17,458 @@ source = "github.com/bowerbird-si/laravel-rust-turnstile@c2286cc0ec66ef446c0a8ef
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-04
 
-# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
-# row's status and tests for this port; the ids stay the owner's.
+# Every case of the shared fixtures is replayed by a conformance test. A covered row names the
+# cases and tests where the port answers as PHP does; a diverged row says how it differs.
 
 [[ability]]
 id = "config.site-key"
 upstream = "config('services.turnstile.key') / TURNSTILE_SITE_KEY and absent default"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#view_widget_default",
+  "conformance_test.go#view_widget_site_key_escaping",
+  "laravelturnstile/turnstile_test.go::TestFormFlowWithFake",
+]
 
 [[ability]]
 id = "config.secret"
 upstream = "config('services.turnstile.secret') / TURNSTILE_SECRET_KEY and absent default"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Without a secret key no request is made: outside production every verification fails closed with missing-input-secret, and a production application does not start."
 
 [[ability]]
 id = "client.interface"
 upstream = "Contracts\\ClientInterface replaceable scoped binding"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceClient",
+  "conformance_test.go#client_interface_binding",
+  "conformance_test.go#client_interface_shape",
+  "laravelturnstile/turnstile_test.go::TestApplicationsAreIsolated",
+]
 
 [[ability]]
 id = "client.dummy-constant"
 upstream = "ClientInterface::RESPONSE_DUMMY_TOKEN"
-status = "planned"
+status = "covered"
 core = false
+tests = ["conformance_test.go#client_dummy_constant"]
 
 [[ability]]
 id = "client.constructor-secret"
 upstream = "Client::__construct(string $secret)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The client sends the secret it was built with, turnstile.New(secret), instead of one read from global configuration on every call."
+tests = ["conformance_test.go#siteverify_constructor_secret_bug"]
 
 [[ability]]
 id = "client.siteverify.request-format"
 upstream = "Client::siteverify() form POST with Accept: application/json"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The form POST with Accept: application/json is the same, with two additions: a token that is not 1 to 2048 printable ASCII bytes is refused locally without a request, and an idempotency key, plus an optional remoteip, is sent."
+tests = [
+  "conformance_test.go#siteverify_success_minimal",
+  "conformance_test.go#siteverify_long_token_2048",
+  "conformance_test.go#siteverify_unicode_token",
+  "conformance_test.go#siteverify_control_char_token",
+  "client_test.go::TestClientRequestFormatAndSuccess",
+]
 
 [[ability]]
 id = "client.siteverify.success"
 upstream = "Client::siteverify() HTTP 200 with success: true"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#siteverify_success_minimal",
+  "conformance_test.go#siteverify_success_full_metadata",
+  "conformance_test.go#siteverify_text_html_content_type",
+  "conformance_test.go#siteverify_no_content_type",
+]
 
 [[ability]]
 id = "client.siteverify.failure"
 upstream = "Client::siteverify() HTTP 200 with success: false and error-codes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#siteverify_failure_invalid_response",
+  "conformance_test.go#siteverify_failure_multiple_codes",
+  "conformance_test.go#siteverify_http_200_internal_error",
+]
 
 [[ability]]
 id = "client.siteverify.strict-bool"
 upstream = "Client::siteverify() strict boolean success === true check"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#siteverify_strict_bool_string_true",
+  "conformance_test.go#siteverify_strict_bool_int_one",
+  "conformance_test.go#siteverify_strict_bool_null",
+  "conformance_test.go#siteverify_strict_bool_missing",
+  "conformance_test.go#siteverify_wrong_case_key",
+]
 
 [[ability]]
 id = "client.siteverify.malformed-body"
 upstream = "Client::siteverify() HTTP 200 malformed JSON, oversized body, or non-array error-codes"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A reply is trusted only when it is one HTTP 200 UTF-8 JSON object of at most 64 KiB with nothing after it, no repeated key, one boolean success and an array of string error-codes. Any other reply fails closed with internal-error."
+tests = [
+  "conformance_test.go#siteverify_malformed_json",
+  "conformance_test.go#siteverify_duplicate_success_keys_true",
+  "conformance_test.go#siteverify_contradictory_success_with_codes",
+  "conformance_test.go#siteverify_oversized_body",
+  "parse_test.go::TestParseResponseStrictRejections",
+]
 
 [[ability]]
 id = "client.siteverify.fail-closed"
 upstream = "Client::siteverify() non-200 status, redirect, connection failure, or timeout"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Every non-200 reply, connection failure and timeout fails closed with internal-error, and a redirect is never followed: the reply at the end of a redirect chain is not trusted."
+tests = [
+  "conformance_test.go#siteverify_http_201",
+  "conformance_test.go#siteverify_http_302",
+  "conformance_test.go#siteverify_http_500_exhausted",
+  "conformance_test.go#siteverify_connection_error",
+  "client_test.go::TestClientRetryAndIdempotencyKeyReuse",
+]
 
 [[ability]]
 id = "client.siteverify.retry"
 upstream = "Client::siteverify() Http::retry(3, 100) retry and timeout policy"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Three attempts in all, within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default). Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried, with one idempotency key shared by the attempts."
+tests = [
+  "conformance_test.go#siteverify_http_408_then_200",
+  "conformance_test.go#siteverify_http_429_then_200",
+  "conformance_test.go#siteverify_http_500_then_200",
+  "conformance_test.go#siteverify_http_400",
+  "client_test.go::TestClientRetryAndIdempotencyKeyReuse",
+  "client_test.go::TestClientTimeoutsBodyCapAndCancellation",
+]
 
 [[ability]]
 id = "client.dummy"
 upstream = "Client::dummy()"
-status = "planned"
+status = "covered"
 core = false
+tests = ["conformance_test.go#client_dummy_method", "conformance_test.go#siteverify_dummy_token"]
 
 [[ability]]
 id = "response.construct"
 upstream = "SiteverifyResponse::__construct, $success, and $errorCodes"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go#response_construct_public_fields"]
 
 [[ability]]
 id = "response.success"
 upstream = "SiteverifyResponse::success()"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go#response_success_factory"]
 
 [[ability]]
 id = "response.failure"
 upstream = "SiteverifyResponse::failure($errorCodes = [])"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#response_failure_default",
+  "conformance_test.go#response_failure_with_codes",
+]
 
 [[ability]]
 id = "response.to-array"
 upstream = "SiteverifyResponse::toArray()"
-status = "planned"
+status = "covered"
 core = false
+tests = ["conformance_test.go#response_failure_as_arrayable"]
 
 [[ability]]
 id = "testing.fake.default"
 upstream = "Turnstile::fake() / FakeClient default passing state"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A fresh fake passes every token, except an empty one, which is refused with missing-input-response before the fake is asked."
+tests = [
+  "conformance_test.go#fake_default_pass",
+  "conformance_test.go#fake_default_pass_empty_token",
+  "turnstiletest/fake_test.go::TestFakeDefaultAndMutuallyExclusiveTransitions",
+]
 
 [[ability]]
 id = "testing.fake.fail"
 upstream = "FakeClient::fail() returns invalid-input-response"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#fake_fail",
+  "conformance_test.go#fake_pass_then_fail",
+  "conformance_test.go#fake_expired_then_fail",
+]
 
 [[ability]]
 id = "testing.fake.expired"
 upstream = "FakeClient::expired() returns timeout-or-duplicate"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go#fake_expired",
+  "conformance_test.go#fake_fail_then_expired",
+]
 
 [[ability]]
 id = "testing.fake.transitions"
 upstream = "FakeClient::pass(), fail(), and expired() state transitions"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The fake holds one state: Pass, Fail and Expire each replace the previous outcome."
+tests = ["conformance_test.go#fake_expired_then_pass", "turnstiletest/fake_test.go::TestFakeDefaultAndMutuallyExclusiveTransitions"]
 
 [[ability]]
 id = "testing.fake.dummy"
 upstream = "FakeClient::dummy()"
-status = "planned"
+status = "covered"
 core = false
+tests = ["conformance_test.go#fake_dummy"]
 
 [[ability]]
 id = "rule.validate.pass"
 upstream = "Rules\\Turnstile::validate() passes on verified token"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelturnstile/conformance_test.go#validation_pass",
+  "laravelturnstile/conformance_test.go#validation_fail_with_required_and_fake",
+  "laravelturnstile/turnstile_test.go::TestFormFlowWithFake",
+]
 
 [[ability]]
 id = "rule.validate.fail"
 upstream = "Rules\\Turnstile::validate() maps all 7 known error codes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelturnstile/conformance_test.go#validation_fail_missing_input_secret",
+  "laravelturnstile/conformance_test.go#validation_fail_invalid_input_secret",
+  "laravelturnstile/conformance_test.go#validation_fail_missing_input_response",
+  "laravelturnstile/conformance_test.go#validation_fail_invalid_input_response",
+  "laravelturnstile/conformance_test.go#validation_fail_bad_request",
+  "laravelturnstile/conformance_test.go#validation_fail_timeout_or_duplicate",
+  "laravelturnstile/conformance_test.go#validation_fail_internal_error",
+]
 
 [[ability]]
 id = "rule.validate.unknown-code"
 upstream = "Rules\\Turnstile::validate() maps unknown error codes to unexpected"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelturnstile/conformance_test.go#validation_fail_unknown_code",
+  "laravelturnstile/conformance_test.go#validation_fail_ar_unknown_code",
+]
 
 [[ability]]
 id = "rule.validate.empty-error-codes"
 upstream = "Rules\\Turnstile::validate() when success is false and errorCodes is empty"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A verification that did not succeed always fails. When Cloudflare gave no error code, the field gets the unexpected message."
+tests = [
+  "laravelturnstile/conformance_test.go#validation_fail_empty_error_codes",
+  "parse_test.go::TestParseResponseFailuresAndEmptyCodes",
+]
 
 [[ability]]
 id = "rule.validate.missing-blank"
 upstream = "Rules\\Turnstile::validate() on missing or blank input"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The rule is implicit: a missing or blank token fails with missing-input-response and no request, whether or not rule.Required is on the field."
+tests = [
+  "laravelturnstile/conformance_test.go#validation_input_missing",
+  "laravelturnstile/conformance_test.go#validation_input_blank",
+  "laravelturnstile/conformance_test.go#validation_input_whitespace",
+  "laravelturnstile/conformance_test.go#validation_fail_with_required_blank",
+]
 
 [[ability]]
 id = "rule.validate.invalid-types"
 upstream = "Rules\\Turnstile::validate() on null, array, scalar, or overlong input"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A value that is not a string, or not a token of 1 to 2048 printable ASCII bytes, fails with a validation message and no request."
+tests = [
+  "laravelturnstile/conformance_test.go#validation_input_null",
+  "laravelturnstile/conformance_test.go#validation_input_array",
+  "laravelturnstile/conformance_test.go#validation_input_int",
+  "laravelturnstile/conformance_test.go#validation_input_bool",
+  "laravelturnstile/conformance_test.go#validation_input_overlong_2049",
+  "laravelturnstile/conformance_test.go#validation_input_max_2048",
+  "laravelturnstile/turnstile_test.go::TestInputIsCheckedBeforeCloudflare",
+]
 
 [[ability]]
 id = "rule.validate.multiple-codes"
 upstream = "Rules\\Turnstile::validate() with multiple error-codes"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelturnstile/conformance_test.go#validation_fail_multiple_codes_en",
+  "laravelturnstile/conformance_test.go#validation_fail_multiple_codes_ar",
+  "laravelturnstile/conformance_test.go#validation_fail_multiple_codes_fallback_locale",
+  "laravelturnstile/turnstile_test.go::TestOneMessagePerErrorCode",
+]
 
 [[ability]]
 id = "translations.en"
 upstream = "resources/lang/en/errors.php (all 8 English error messages)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceTranslations",
+  "messages_test.go::TestMessagesEnglishAndArabicMatchUpstream",
+]
 
 [[ability]]
 id = "translations.ar"
 upstream = "resources/lang/ar/errors.php (all 8 Arabic error messages)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceTranslations",
+  "laravelturnstile/conformance_test.go#validation_fail_ar_single_code",
+  "laravelturnstile/turnstile_test.go::TestArabicAndCustomMessages",
+]
 
 [[ability]]
 id = "translations.override"
 upstream = "Locale selection and published translation overrides"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Laravel for Go has no translator: the messages come from turnstile.Messages, chosen with TURNSTILE_LOCALE (en or ar) or replaced through Config.Messages and Rule.Messages."
+tests = [
+  "laravelturnstile/conformance_test.go#validation_fail_multiple_codes_fallback_locale",
+  "laravelturnstile/conformance_test.go#validation_fail_with_published_translation_override",
+  "laravelturnstile/turnstile_test.go::TestArabicAndCustomMessages",
+]
 
 [[ability]]
 id = "view.scripts"
 upstream = "View\\Components\\Scripts / <x-turnstile.scripts /> default tag"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go#view_scripts_default", "html_test.go::TestScriptRenderingAndAllowlist"]
 
 [[ability]]
 id = "view.scripts.attributes"
 upstream = "<x-turnstile.scripts> passthrough attributes and CSP nonce"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The script tag accepts nonce, crossorigin, integrity, referrerpolicy, id and data-* attributes only; src, async and defer are fixed by the package; values are escaped; the render's CSP nonce is used when no nonce is given; and an application replaces the tag with a template function of the same name."
+tests = [
+  "conformance_test.go#view_scripts_nonce",
+  "conformance_test.go#view_scripts_duplicate_src",
+  "conformance_test.go#view_scripts_event_handler",
+  "laravelturnstile/conformance_test.go::TestConformanceViewOverride",
+  "laravelturnstile/turnstile_test.go::TestViewFunctionsAndNonce",
+]
 
 [[ability]]
 id = "view.widget"
 upstream = "View\\Components\\Turnstile / <x-turnstile /> default tag, class merge, and documented data-* options"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go#view_widget_default",
+  "conformance_test.go#view_widget_custom_class",
+  "conformance_test.go#view_widget_action",
+  "conformance_test.go#view_widget_cdata",
+  "conformance_test.go#view_widget_callback",
+  "conformance_test.go#view_widget_expired_callback",
+  "conformance_test.go#view_widget_error_callback",
+  "conformance_test.go#view_widget_theme",
+  "conformance_test.go#view_widget_tabindex",
+  "conformance_test.go#view_widget_all_documented_options",
+  "html_test.go::TestWidgetRenderingAndAllowlist",
+]
 
 [[ability]]
 id = "view.widget.attributes"
 upstream = "<x-turnstile> custom passthrough attributes and view override"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The widget accepts id, class, dir, lang, title, role, tabindex, aria-* and data-* attributes only. data-sitekey always comes from the configuration, a missing site key is an error, and an application replaces the markup with a template function of the same name."
+tests = [
+  "conformance_test.go#view_widget_custom_attr",
+  "conformance_test.go#view_widget_escaping",
+  "conformance_test.go#view_widget_event_handler",
+  "conformance_test.go#view_widget_overrides_sitekey",
+  "laravelturnstile/conformance_test.go::TestConformanceViewOverride",
+]
 
 [[ability]]
 id = "view.widget.id-validation"
 upstream = "turnstile.blade.php ID validation /^[a-zA-Z_][a-zA-Z0-9_]*$/ and id stripping"
-status = "planned"
+status = "diverged"
 core = false
+reason = "id must match ^[A-Za-z_][A-Za-z0-9_]*$, a final newline included in what is refused, and is rendered as the id attribute: Laravel for Go has no Livewire callbacks to name."
+tests = [
+  "conformance_test.go#view_widget_custom_id",
+  "conformance_test.go#view_widget_invalid_id_space",
+  "conformance_test.go#view_widget_invalid_id_hyphen",
+  "conformance_test.go#view_widget_id_trailing_newline",
+  "conformance_test.go#view_widget_id_leading_digit",
+  "conformance_test.go#view_widget_id_empty",
+]
 
 [[ability]]
 id = "view.widget.livewire"
 upstream = "turnstile.blade.php wire:model Livewire script, callback precedence, reset, and nonce"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Omitted in v0.1: Laravel for Go has no Livewire runtime, so a wire:model attribute is refused."
+tests = [
+  "conformance_test.go#view_widget_wire_model",
+  "conformance_test.go#view_widget_wire_model_custom_id",
+  "conformance_test.go#view_widget_wire_model_nonce",
+]
 
 [[ability]]
 id = "provider.registration"
 upstream = "LaravelCloudflareTurnstileServiceProvider package registration and boot hooks"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelturnstile/turnstile_test.go::TestFormFlowWithFake",
+  "laravelturnstile/turnstile_test.go::TestViewFunctionsAndNonce",
+  "laravelturnstile/turnstile_test.go::TestProductionStartsOnlyWithRealKeys",
+  "laravelturnstile/turnstile_test.go::TestApplicationsAreIsolated",
+]
 
 [[ability]]
 id = "facade.turnstile"
 upstream = "Facades\\Turnstile (siteverify, dummy, fake)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelturnstile/conformance_test.go::TestConformanceFacade",
+  "laravelturnstile/conformance_test.go#facade_siteverify_success",
+  "laravelturnstile/conformance_test.go#facade_fake",
+  "laravelturnstile/conformance_test.go#facade_fake_fail",
+]

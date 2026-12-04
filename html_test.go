@@ -68,10 +68,39 @@ func TestWidgetRenderingAndAllowlist(t *testing.T) {
 		{{Name: "data-", Value: "empty"}},
 		{{Name: "data-é", Value: "non-ascii"}},
 		{{Name: "class", Value: "a"}, {Name: "CLASS", Value: "b"}},
+		{{Name: "id", Value: "invalid id"}},
+		{{Name: "id", Value: "invalid-id"}},
+		{{Name: "id", Value: "1abc"}},
+		{{Name: "id", Value: ""}},
+		{{Name: "id", Value: "custom_id\n"}},
+		{{Name: "nonce", Value: "only-scripts"}},
 	}
 	for _, attrs := range rejected {
 		if got, err := turnstile.Widget(testSiteKey, attrs...); !errors.Is(err, turnstile.ErrInvalidAttr) {
 			t.Errorf("Widget(%v) = %q, %v; want ErrInvalidAttr", attrs, got, err)
+		}
+	}
+}
+
+// TestWidgetIDValidation checks the id prop: it must be a JavaScript identifier
+// (PHP's rule, without the final newline PCRE's $ lets through) and is rendered
+// as the id attribute.
+func TestWidgetIDValidation(t *testing.T) {
+	t.Parallel()
+
+	for _, id := range []string{"custom_id", "_", "_x1", "A", "a1_B2"} {
+		html, err := turnstile.Widget(testSiteKey, turnstile.Attr{Name: "id", Value: id})
+		if err != nil {
+			t.Fatalf("Widget id=%q: %v", id, err)
+		}
+		want := `<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" id="` + id + `"></div>`
+		if string(html) != want {
+			t.Errorf("Widget id=%q = %q, want %q", id, html, want)
+		}
+	}
+	for _, id := range []string{"invalid id", "invalid-id", "1abc", "", "custom_id\n", "a.b", "é", "a b"} {
+		if _, err := turnstile.Widget(testSiteKey, turnstile.Attr{Name: "id", Value: id}); !errors.Is(err, turnstile.ErrInvalidAttr) {
+			t.Errorf("Widget id=%q: error = %v, want ErrInvalidAttr", id, err)
 		}
 	}
 }
