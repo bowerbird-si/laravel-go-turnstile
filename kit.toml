@@ -2,8 +2,8 @@
 # `kit upgrade` updates [kit]; the rest is yours. Reference: the kit's README.
 
 [kit]
-version = "0.2.3"
-commit = "f0f321d6addb73341cb021969ab9d24c88435f44"
+version = "0.2.6"
+commit = "1f7f588764c914e6abf4422ffcd0aca848cf0b9d"
 
 [package]
 name = "laravel-go-turnstile"
