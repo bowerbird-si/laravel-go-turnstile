@@ -1,0 +1,264 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "ryangjchandler/laravel-cloudflare-turnstile"
+version = "v3.0.4"
+commit = "37f4618ec650521705a4a45cd62f980b235a3f41"     # the full commit SHA of that release
+license = "MIT"
+url = "https://github.com/ryangjchandler/laravel-cloudflare-turnstile"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 0
+source = "github.com/bowerbird-si/laravel-rust-turnstile@a75d00b15a57e06bb1e68bc002e9f0883f19ae3e:conformance/fixtures"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-04
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "config.site-key"
+upstream = "config('services.turnstile.key') / TURNSTILE_SITE_KEY and absent default"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.secret"
+upstream = "config('services.turnstile.secret') / TURNSTILE_SECRET_KEY and absent default"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.interface"
+upstream = "Contracts\\ClientInterface replaceable scoped binding"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.dummy-constant"
+upstream = "ClientInterface::RESPONSE_DUMMY_TOKEN"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.constructor-secret"
+upstream = "Client::__construct(string $secret)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.siteverify.request-format"
+upstream = "Client::siteverify() form POST with Accept: application/json"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.siteverify.success"
+upstream = "Client::siteverify() HTTP 200 with success: true"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.siteverify.failure"
+upstream = "Client::siteverify() HTTP 200 with success: false and error-codes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.siteverify.strict-bool"
+upstream = "Client::siteverify() strict boolean success === true check"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.siteverify.malformed-body"
+upstream = "Client::siteverify() HTTP 200 malformed JSON, oversized body, or non-array error-codes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.siteverify.fail-closed"
+upstream = "Client::siteverify() non-200 status, redirect, connection failure, or timeout"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.siteverify.retry"
+upstream = "Client::siteverify() Http::retry(3, 100) retry and timeout policy"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.dummy"
+upstream = "Client::dummy()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "response.construct"
+upstream = "SiteverifyResponse::__construct, $success, and $errorCodes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "response.success"
+upstream = "SiteverifyResponse::success()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "response.failure"
+upstream = "SiteverifyResponse::failure($errorCodes = [])"
+status = "planned"
+core = true
+
+[[ability]]
+id = "response.to-array"
+upstream = "SiteverifyResponse::toArray()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "testing.fake.default"
+upstream = "Turnstile::fake() / FakeClient default passing state"
+status = "planned"
+core = true
+
+[[ability]]
+id = "testing.fake.fail"
+upstream = "FakeClient::fail() returns invalid-input-response"
+status = "planned"
+core = true
+
+[[ability]]
+id = "testing.fake.expired"
+upstream = "FakeClient::expired() returns timeout-or-duplicate"
+status = "planned"
+core = false
+
+[[ability]]
+id = "testing.fake.transitions"
+upstream = "FakeClient::pass(), fail(), and expired() state transitions"
+status = "planned"
+core = false
+
+[[ability]]
+id = "testing.fake.dummy"
+upstream = "FakeClient::dummy()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "rule.validate.pass"
+upstream = "Rules\\Turnstile::validate() passes on verified token"
+status = "planned"
+core = true
+
+[[ability]]
+id = "rule.validate.fail"
+upstream = "Rules\\Turnstile::validate() maps all 7 known error codes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "rule.validate.unknown-code"
+upstream = "Rules\\Turnstile::validate() maps unknown error codes to unexpected"
+status = "planned"
+core = false
+
+[[ability]]
+id = "rule.validate.empty-error-codes"
+upstream = "Rules\\Turnstile::validate() when success is false and errorCodes is empty"
+status = "planned"
+core = true
+
+[[ability]]
+id = "rule.validate.missing-blank"
+upstream = "Rules\\Turnstile::validate() on missing or blank input"
+status = "planned"
+core = true
+
+[[ability]]
+id = "rule.validate.invalid-types"
+upstream = "Rules\\Turnstile::validate() on null, array, scalar, or overlong input"
+status = "planned"
+core = true
+
+[[ability]]
+id = "rule.validate.multiple-codes"
+upstream = "Rules\\Turnstile::validate() with multiple error-codes"
+status = "planned"
+core = false
+
+[[ability]]
+id = "translations.en"
+upstream = "resources/lang/en/errors.php (all 8 English error messages)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "translations.ar"
+upstream = "resources/lang/ar/errors.php (all 8 Arabic error messages)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "translations.override"
+upstream = "Locale selection and published translation overrides"
+status = "planned"
+core = false
+
+[[ability]]
+id = "view.scripts"
+upstream = "View\\Components\\Scripts / <x-turnstile.scripts /> default tag"
+status = "planned"
+core = true
+
+[[ability]]
+id = "view.scripts.attributes"
+upstream = "<x-turnstile.scripts> passthrough attributes and CSP nonce"
+status = "planned"
+core = false
+
+[[ability]]
+id = "view.widget"
+upstream = "View\\Components\\Turnstile / <x-turnstile /> default tag, class merge, and documented data-* options"
+status = "planned"
+core = true
+
+[[ability]]
+id = "view.widget.attributes"
+upstream = "<x-turnstile> custom passthrough attributes and view override"
+status = "planned"
+core = false
+
+[[ability]]
+id = "view.widget.id-validation"
+upstream = "turnstile.blade.php ID validation /^[a-zA-Z_][a-zA-Z0-9_]*$/ and id stripping"
+status = "planned"
+core = false
+
+[[ability]]
+id = "view.widget.livewire"
+upstream = "turnstile.blade.php wire:model Livewire script, callback precedence, reset, and nonce"
+status = "planned"
+core = false
+
+[[ability]]
+id = "provider.registration"
+upstream = "LaravelCloudflareTurnstileServiceProvider package registration and boot hooks"
+status = "planned"
+core = true
+
+[[ability]]
+id = "facade.turnstile"
+upstream = "Facades\\Turnstile (siteverify, dummy, fake)"
+status = "planned"
+core = false

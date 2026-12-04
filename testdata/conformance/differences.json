@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "upstream": {
+    "package": "ryangjchandler/laravel-cloudflare-turnstile",
+    "version": "v3.0.4",
+    "commit": "37f4618ec650521705a4a45cd62f980b235a3f41"
+  },
+  "differences": [
+    {
+      "ability": "client.constructor-secret",
+      "php": "Client::__construct(string $secret) ignores $this->secret and reads config('services.turnstile.secret') on every request.",
+      "ports": "Use the client's configured or injected secret key."
+    },
+    {
+      "ability": "client.siteverify.malformed-body",
+      "php": "HTTP 200 with invalid JSON returns SiteverifyResponse(false, []); scalar or object error-codes are cast with (array).",
+      "ports": "Fail closed with internal-error on malformed JSON, trailing data, duplicate keys, bodies exceeding 64 KiB, or non-array error-codes."
+    },
+    {
+      "ability": "client.siteverify.retry",
+      "php": "Uses Http::retry(3, 100) with no explicit timeout and retries all non-2xx responses including permanent 4xx.",
+      "ports": "Enforce connect, per-attempt, and outer monotonic total deadlines; make 3 total attempts retrying only transport/timeout errors and HTTP 408, 429, or 5xx; reuse one UUID idempotency_key across retries."
+    },
+    {
+      "ability": "testing.fake.transitions",
+      "php": "FakeClient::expired() sets a separate $isExpired flag that pass() and fail() do not clear, so expired()->pass() and expired()->fail() still return timeout-or-duplicate.",
+      "ports": "Use mutually exclusive fake states so pass(), fail(), and expired() replace the previous state cleanly."
+    },
+    {
+      "ability": "rule.validate.empty-error-codes",
+      "php": "Rules\\Turnstile::validate() iterates $response->errorCodes; when success is false and errorCodes is empty, the loop runs zero times and validation passes (fail-open).",
+      "ports": "Fail closed with the unexpected error message whenever verification fails with an empty error-codes list."
+    },
+    {
+      "ability": "rule.validate.missing-blank",
+      "php": "Rules\\Turnstile is non-implicit, so missing or blank values skip validation unless required is also present.",
+      "ports": "Make the validation rule implicit so missing or blank tokens fail closed locally without a network call."
+    },
+    {
+      "ability": "rule.validate.invalid-types",
+      "php": "Rules\\Turnstile passes mixed $value directly to siteverify(string), throwing TypeError on null or array, coercing int/bool to string, and forwarding >2048-byte tokens over HTTP.",
+      "ports": "Reject null, non-string, control-character, and >2048-byte values with a clean validation error and no network call."
+    },
+    {
+      "ability": "view.scripts.attributes",
+      "php": "Renders arbitrary Blade attributes verbatim onto <script>, allowing duplicate src/async/defer or event handlers.",
+      "ports": "Enforce a strict per-element attribute allowlist, reserve src/async/defer case-insensitively, escape all values, and inherit the framework CSP nonce."
+    },
+    {
+      "ability": "view.widget.attributes",
+      "php": "Renders arbitrary Blade attributes onto <div>, allowing event handlers or overriding data-sitekey.",
+      "ports": "Enforce a strict per-element attribute allowlist, forbid overriding data-sitekey via attributes, validate callback names, and escape all values."
+    },
+    {
+      "ability": "view.widget.id-validation",
+      "php": "Validates the id prop with PCRE /^[a-zA-Z_][a-zA-Z0-9_]*$/ (which accepts a trailing newline) and strips id from the rendered <div>.",
+      "ports": "Without Livewire, render id as a normal escaped HTML attribute; enforce strict ^[A-Za-z_][A-Za-z0-9_]*$ (no trailing newline) on JavaScript callback names."
+    },
+    {
+      "ability": "view.widget.livewire",
+      "php": "When wire:model is set, emits wire:ignore, generated callback names, and an inline Livewire <script>.",
+      "ports": "Omitted in v0.1 because Laravel for Rust and Laravel for Go have no Livewire runtime."
+    }
+  ]
+}
