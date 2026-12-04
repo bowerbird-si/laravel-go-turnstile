@@ -40,27 +40,28 @@ verification paired with application rate limiting.
   formatting nor enclosing structs can leak the key through `fmt`, `slog`, or `encoding/json`
   (`secret_test.go`). Returned `*VerifyError` values never wrap raw `*url.Error`, transport errors, body
   snippets, secrets, tokens, or `cdata`. Tokens are validated locally before any network call (non-empty,
-  `<= 2048` bytes, valid UTF-8, printable ASCII without control bytes). In Laravel for Go,
-  `cf-turnstile-response` and any configured alternate token fields are registered with `web.Errors.DontFlash`,
-  and a pre-transform global middleware inspects raw input before `TrimStrings` and `ConvertEmptyStringsToNull`
-  without retaining token values. Production startup (`config.Production`) unconditionally rejects
-  Cloudflare's documented test keys and `turnstiletest.Fake`.
+  at most `2048` bytes, printable ASCII). In Laravel for Go, `cf-turnstile-response` and the fields in
+  `Config.DontFlashFields` are registered with `web.Errors.DontFlash`, so a token is never flashed back
+  into old input. The rule checks the token as the framework hands it over, after its own
+  `TrimStrings` middleware, and never trims or rewrites it itself. Production startup
+  (`config.Production`) rejects Cloudflare's documented test keys and `turnstiletest.Fake`.
 - **Input bounds and implicit validation.** `laravelturnstile.ValidationRule` returns `Implicit() == true`
   so the check still runs when `rule.Required` is left out (noting that `go.laravel.com`'s omitted
   `validation.Sometimes`, nil optional parent structs, and empty wildcards still skip implicit rules).
-  Missing, blank, whitespace/control-wrapped, non-string, or >2048-byte inputs fail cleanly without a
-  network call.
-- **Remote IP and claim binding.** Optional `remoteip` is off by default. Explicit `RemoteIP(ip)` parses
-  with `netip.ParseAddr`, strips IPv4-mapped IPv6 and zone identifiers, and fails closed on invalid or
-  unspecified addresses. Derived request IPs come strictly from `r.IP()` (Laravel's trusted-proxy
-  resolution, never raw `X-Forwarded-For`) and are omitted when absent or unspecified. `CheckExpectations`
+  A missing, blank, non-string, or malformed token fails cleanly without a network call.
+- **Remote IP and claim binding.** Optional `remoteip` is off by default. An explicit `RemoteIP("")`
+  omits it. Any other value is parsed with `netip.ParseAddr`, with IPv4-mapped IPv6 unmapped and zone
+  identifiers stripped; an address that does not parse or is unspecified fails closed.
+  Derived request IPs come strictly from `r.IP()` (Laravel's trusted-proxy resolution, never raw
+  `X-Forwarded-For`) and are omitted when absent or unspecified. `CheckExpectations`
   runs both in `Client.Verify` and in `laravelturnstile` after any custom `Verifier`, requiring presence
   and exact match for `action` and `cdata` (redacted from errors) and ASCII case-insensitive match for
   `hostname`.
 - **XSS-safe HTML rendering.** `Widget`, `Script`, and `ScriptWithOptions` enforce strict ASCII attribute
   name validation before lowercasing, per-element allowlists (rejecting `on*`, `style`, `src`, `href`,
   `wire:*`, case-insensitive duplicates, and reserved overrides), strict `^[A-Za-z_][A-Za-z0-9_]*$`
-  validation (rejecting trailing newlines) for callback and `onload` names, and `html.EscapeString` on all
+  validation (rejecting trailing newlines) for callback, `id` and `onload` names, and
+  `html.EscapeString` on all
   values (`html_test.go`). `turnstileScripts` inherits `vite.CSPNonce(ctx)` lazily at render time.
   Livewire inline `<script>` generation is omitted in v0.1.
 
@@ -79,3 +80,16 @@ Native Go fuzz targets in `fuzz_test.go` exercise:
 Before release: `scripts/kit ci` passes (including `-race`, `staticcheck`, `govulncheck`, and minimum Go
 `1.27.0`), timed `go test -fuzz` runs pass with corpora committed under `testdata/fuzz/`, and an
 independent `review-port` audit plus dedicated security review are recorded on the release pull request.
+
+### Fuzz runs
+
+Each target ran for 60 seconds on 4 December 2026 (Go 1.27.4) without a failure. The inputs Go found
+are committed under `testdata/fuzz/` and run as seed corpus in every `scripts/kit ci`.
+
+| Target | Executions | Corpus files |
+| --- | --- | --- |
+| `FuzzParseResponse` | 657,897 | 217 |
+| `FuzzValidateToken` | 1,181,193 | 42 |
+| `FuzzParseRetryAfter` | 1,276,524 | 79 |
+| `FuzzWidget` | 1,686,209 | 165 |
+| `FuzzScript` | 2,167,476 | 112 |
