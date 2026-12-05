@@ -117,6 +117,33 @@ func forbidRedirect(*http.Request, []*http.Request) error {
 	return http.ErrUseLastResponse
 }
 
+// KeyState says which kind of secret key a Client holds, so an application can
+// check a client without reading its key.
+type KeyState int
+
+const (
+	// NoKey is the state of a client without a usable key: the zero value, a
+	// nil client, or a client whose key is empty.
+	NoKey KeyState = iota
+	// TestKey is the state of a client built with one of Cloudflare's test
+	// secret keys, which accept the dummy token.
+	TestKey
+	// RegularKey is the state of a client built with any other key.
+	RegularKey
+)
+
+// KeyState reports which kind of secret key c was built with.
+func (c *Client) KeyState() KeyState {
+	switch {
+	case c == nil || c.secret.IsZero():
+		return NoKey
+	case c.secret.IsTestKey():
+		return TestKey
+	default:
+		return RegularKey
+	}
+}
+
 // Dummy returns Cloudflare's documented dummy Turnstile token.
 //
 // PHP equivalent: Client::dummy().
@@ -141,17 +168,9 @@ func (c *Client) Verify(ctx context.Context, token string, opts ...VerifyOption)
 		ctx = context.Background()
 	}
 
-	if err := ValidateToken(token); err != nil {
-		return FailureResponse(Codes(err)...), err
-	}
-
-	params, err := ResolveVerifyOptions(opts...)
+	params, err := Prepare(token, opts...)
 	if err != nil {
-		code := BadRequest
-		if errors.Is(err, ErrInvalidOption) {
-			code = InternalError
-		}
-		return FailureResponse(code), newVerifyError(err, nil, "", code)
+		return FailureResponse(Codes(err)...), err
 	}
 
 	if ctx.Err() != nil {

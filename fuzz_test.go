@@ -2,6 +2,7 @@ package turnstile
 
 import (
 	"bytes"
+	"encoding/json"
 	"encoding/json/jsontext"
 	"errors"
 	"html"
@@ -51,6 +52,7 @@ func FuzzParseResponse(f *testing.F) {
 			if _, tailErr := dec.ReadToken(); tailErr != io.EOF {
 				t.Fatalf("accepted body with trailing data: %v", tailErr)
 			}
+			assertAcceptedReply(t, body)
 		} else {
 			if resp.Success() {
 				t.Fatalf("err != nil (%v) but resp.Success() == true", err)
@@ -73,22 +75,19 @@ func FuzzValidateToken(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, token string) {
 		err := ValidateToken(token)
-		if err == nil {
-			if len(token) == 0 || len(token) > MaxTokenLen || !utf8.ValidString(token) {
-				t.Fatalf("accepted invalid token len=%d", len(token))
+		// A token is acceptable exactly when it is 1 to 2048 bytes of printable
+		// ASCII without spaces.
+		printable := len(token) > 0 && len(token) <= MaxTokenLen
+		for i := range len(token) {
+			if token[i] < 0x21 || token[i] > 0x7E {
+				printable = false
 			}
-			for i := range len(token) {
-				if token[i] < 0x21 || token[i] > 0x7E {
-					t.Fatalf("accepted non-printable/whitespace byte 0x%02x", token[i])
-				}
-			}
-		} else {
-			if !errors.Is(err, ErrInvalidToken) {
-				t.Fatalf("expected ErrInvalidToken, got %v", err)
-			}
-			if len(Codes(err)) == 0 {
-				t.Fatal("expected non-empty error codes")
-			}
+		}
+		if (err == nil) != printable {
+			t.Fatalf("ValidateToken(%q) error = %v, acceptable = %t", token, err, printable)
+		}
+		if err != nil && (!errors.Is(err, ErrInvalidToken) || len(Codes(err)) == 0) {
+			t.Fatalf("ValidateToken(%q) error = %v, want ErrInvalidToken with codes", token, err)
 		}
 	})
 }
@@ -106,7 +105,13 @@ func FuzzParseRetryAfter(f *testing.F) {
 	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	f.Fuzz(func(t *testing.T, header string) {
 		d, ok := parseRetryAfter(header, now)
+		trimmed := strings.TrimSpace(header)
 		if !ok {
+			// A clean delta-seconds value or HTTP-date is never rejected.
+			_, dateErr := http.ParseTime(trimmed)
+			if allDigits(trimmed) || dateErr == nil {
+				t.Fatalf("parseRetryAfter(%q) rejected", header)
+			}
 			return
 		}
 		if d < 0 {
@@ -114,7 +119,6 @@ func FuzzParseRetryAfter(f *testing.F) {
 		}
 		// Independent oracle with math/big: delta-seconds either fit in a
 		// duration or clamp to MaxInt64; an HTTP-date is measured from now.
-		trimmed := strings.TrimSpace(header)
 		switch {
 		case isAllDigits(trimmed):
 			want := time.Duration(math.MaxInt64)
@@ -143,7 +147,7 @@ func FuzzWidget(f *testing.F) {
 		if err != nil {
 			return
 		}
-		verifySingleHTMLTag(t, string(out), "div")
+		verifySingleHTMLTag(t, string(out), "div", siteKey)
 	})
 }
 
@@ -158,14 +162,81 @@ func FuzzScript(f *testing.F) {
 		if err != nil {
 			return
 		}
-		verifySingleHTMLTag(t, string(out), "script")
+		verifySingleHTMLTag(t, string(out), "script", "")
 	})
 }
 
-// verifySingleHTMLTag is an independent stdlib tag/attribute scanner that
-// validates balanced tags, unique valid attribute names, proper quoting, and
-// disallowing unescaped '<', '>', or '"' inside attribute values.
-func verifySingleHTMLTag(t *testing.T, raw, tag string) {
+// assertAcceptedReply checks a reply the port accepted with a second JSON
+// implementation, encoding/json: the types ParseResponse requires must be
+// there for any reader to see.
+func assertAcceptedReply(t *testing.T, body []byte) {
+	t.Helper()
+	var reply map[string]json.RawMessage
+	if err := json.Unmarshal(body, &reply); err != nil {
+		t.Fatalf("encoding/json rejected an accepted body: %v", err)
+	}
+	var success bool
+	if err := json.Unmarshal(reply["success"], &success); err != nil || !success {
+		t.Fatalf("accepted a body whose success is not the boolean true: %s", reply["success"])
+	}
+	if raw, ok := reply["error-codes"]; ok && string(raw) != "null" {
+		var codes []string
+		if err := json.Unmarshal(raw, &codes); err != nil || len(codes) != 0 {
+			t.Fatalf("accepted a body with error-codes %s", raw)
+		}
+	}
+	for _, field := range []string{"challenge_ts", "hostname", "action", "cdata"} {
+		raw, ok := reply[field]
+		if !ok || string(raw) == "null" {
+			continue
+		}
+		var text string
+		if err := json.Unmarshal(raw, &text); err != nil {
+			t.Fatalf("accepted a body with %s %s", field, raw)
+		}
+		if field == "challenge_ts" && text != "" {
+			if _, err := time.Parse(time.RFC3339Nano, text); err != nil {
+				t.Fatalf("accepted a body with challenge_ts %s", raw)
+			}
+		}
+	}
+	if raw, ok := reply["metadata"]; ok && string(raw) != "null" && raw[0] != '{' {
+		t.Fatalf("accepted a body with metadata %s", raw)
+	}
+}
+
+func allDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func isIdentifier(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		b := s[i]
+		letter := (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
+		if !letter && (i == 0 || b < '0' || b > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+// verifySingleHTMLTag is an independent scanner for the one element a
+// renderer emits. It checks the tag envelope, the quoting and escaping of
+// every value, that names are unique and lowercase, that nothing outside the
+// allowlist is rendered, and what each element fixes: the script origin with
+// bare async and defer attributes, or the site key and the cf-turnstile class.
+func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
 	t.Helper()
 	openPrefix := "<" + tag + " "
 	closeSuffix := "></" + tag + ">"
@@ -173,7 +244,8 @@ func verifySingleHTMLTag(t *testing.T, raw, tag string) {
 		t.Fatalf("unexpected tag envelope: %q", raw)
 	}
 	inner := raw[len(openPrefix) : len(raw)-len(closeSuffix)]
-	seen := map[string]bool{}
+	attrs := map[string]string{}
+	bare := map[string]bool{}
 	i := 0
 	for i < len(inner) {
 		for i < len(inner) && inner[i] == ' ' {
@@ -191,13 +263,15 @@ func verifySingleHTMLTag(t *testing.T, raw, tag string) {
 			i++
 		}
 		name := inner[nameStart:i]
-		if name == "" || seen[name] {
-			t.Fatalf("empty or duplicate attr %q in %q", name, raw)
+		if name == "" {
+			t.Fatalf("empty attr in %q", raw)
+		}
+		if _, dup := attrs[name]; dup {
+			t.Fatalf("duplicate attr %q in %q", name, raw)
 		}
 		if strings.HasPrefix(name, "on") {
-			t.Fatalf("disallowed event handler attr %q in %q", name, raw)
+			t.Fatalf("event handler attr %q in %q", name, raw)
 		}
-		seen[name] = true
 		if i < len(inner) && inner[i] == '=' {
 			i++
 			if i >= len(inner) || inner[i] != '"' {
@@ -214,10 +288,50 @@ func verifySingleHTMLTag(t *testing.T, raw, tag string) {
 			if i >= len(inner) || inner[i] != '"' {
 				t.Fatalf("unterminated attr %q in %q", name, raw)
 			}
-			_ = html.UnescapeString(inner[valStart:i])
+			value := inner[valStart:i]
 			i++
-		} else if name != "async" && name != "defer" {
-			t.Fatalf("unexpected boolean attr %q in %q", name, raw)
+			// Every special character is escaped, and nothing else changes.
+			if html.EscapeString(html.UnescapeString(value)) != value {
+				t.Fatalf("attr %q is not escaped the same way twice: %q in %q", name, value, raw)
+			}
+			attrs[name] = html.UnescapeString(value)
+		} else {
+			bare[name] = true
+			attrs[name] = ""
 		}
+	}
+
+	fixed := map[string]bool{"id": true, "data-sitekey": true, "class": true, "dir": true, "lang": true, "title": true, "role": true, "tabindex": true}
+	if tag == "script" {
+		fixed = map[string]bool{"id": true, "src": true, "nonce": true, "crossorigin": true, "integrity": true, "referrerpolicy": true}
+	}
+	for name, value := range attrs {
+		if bare[name] {
+			// Only a script's async and defer are rendered without a value.
+			if tag != "script" && name != "async" && name != "defer" {
+				t.Fatalf("attribute %q without a value in %q", name, raw)
+			}
+			continue
+		}
+		switch {
+		case fixed[name]:
+		case strings.HasPrefix(name, "data-"):
+		case tag == "div" && strings.HasPrefix(name, "aria-"):
+		default:
+			t.Fatalf("attribute %q is not allowed on a %s: %q", name, tag, raw)
+		}
+		if name == "id" && !isIdentifier(value) {
+			t.Fatalf("id %q is not an identifier in %q", value, raw)
+		}
+	}
+	const turnstileScript = "https://challenges.cloudflare.com/turnstile/v0/api.js"
+	if tag == "script" {
+		src := attrs["src"]
+		if !bare["async"] || !bare["defer"] || bare["src"] ||
+			!strings.HasPrefix(src, turnstileScript) || (len(src) > len(turnstileScript) && src[len(turnstileScript)] != '?') {
+			t.Fatalf("not the Turnstile script with bare async and defer: %q", raw)
+		}
+	} else if attrs["data-sitekey"] != siteKey || !strings.Contains(attrs["class"], "cf-turnstile") {
+		t.Fatalf("widget without its site key or its class: %q", raw)
 	}
 }

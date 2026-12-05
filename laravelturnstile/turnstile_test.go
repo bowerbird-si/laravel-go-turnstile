@@ -1,8 +1,10 @@
 package laravelturnstile_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -154,7 +156,7 @@ func withFake(fake *turnstiletest.Fake, configure ...func(cfg *laravelturnstile.
 func withServer(srv *httptest.Server, configure ...func(cfg *laravelturnstile.Config)) *laravelturnstile.Package {
 	return laravelturnstile.New(append([]func(cfg *laravelturnstile.Config){
 		func(cfg *laravelturnstile.Config) {
-			cfg.SecretKey = testSecret
+			cfg.SecretKey = turnstile.NewSecret(testSecret)
 			cfg.Endpoint = srv.URL
 			cfg.HTTPClient = srv.Client()
 		},
@@ -404,6 +406,15 @@ func TestExpectations(t *testing.T) {
 	client.PostJSON("/api/contact", jsonForm(turnstiletest.DummyToken)).
 		AssertStatus(http.StatusUnprocessableEntity).AssertInvalid(tokenField)
 
+	// An invalid option on the rule fails the field before any verifier runs,
+	// whatever the verifier would do with it.
+	badIP := laravelturnstile.Rule().RemoteIP("not-an-ip")
+	client = newApp(t, appOptions{pkg: laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+		cfg.Verifier = ignoring
+	}), rule: &badIP})
+	client.PostJSON("/api/contact", jsonForm(turnstiletest.DummyToken)).
+		AssertStatus(http.StatusUnprocessableEntity).AssertInvalidMessage(tokenField, msgMalformed)
+
 	// The real client against a server that answers for another hostname.
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"success":true,"error-codes":[],"hostname":"other.example"}`))
@@ -504,38 +515,172 @@ func TestProductionStartsOnlyWithRealKeys(t *testing.T) {
 
 	const realKey = "0x4AAAAAAA-real-site-key"
 	const realSecret = "0x4AAAAAAA-real-secret-key"
+	real := func(cfg *laravelturnstile.Config) {
+		cfg.SiteKey, cfg.SecretKey = realKey, turnstile.NewSecret(realSecret)
+	}
 
-	// Test keys, a missing key, or a test fake stop a production application.
-	for _, tc := range []struct {
-		name string
-		pkg  laravel.Package
+	// Each case changes one setting of an otherwise valid production
+	// configuration, and must fail for that setting's own reason.
+	clientWith := func(secret turnstile.Secret) *turnstile.Client {
+		t.Helper()
+		client, err := turnstile.New(secret)
+		if err != nil {
+			t.Fatalf("turnstile.New: %v", err)
+		}
+		return client
+	}
+	cases := []struct {
+		name    string
+		change  func(cfg *laravelturnstile.Config)
+		wantErr string
 	}{
-		{"test secret key", withServer(httptest.NewTLSServer(http.NotFoundHandler()), func(cfg *laravelturnstile.Config) {
-			cfg.SiteKey, cfg.SecretKey = realKey, testSecret
-		})},
-		{"test site key", withServer(httptest.NewTLSServer(http.NotFoundHandler()), func(cfg *laravelturnstile.Config) {
-			cfg.SiteKey, cfg.SecretKey = testSiteKey, realSecret
-		})},
-		{"missing site key", withServer(httptest.NewTLSServer(http.NotFoundHandler()), func(cfg *laravelturnstile.Config) {
-			cfg.SecretKey = realSecret
-		})},
-		{"test fake", withFake(turnstiletest.New(), func(cfg *laravelturnstile.Config) {
-			cfg.SiteKey = realKey
-		})},
-	} {
-		_, err := buildApp(t, tc.pkg, map[string]string{"APP_ENV": "production"})
-		if err == nil {
-			t.Errorf("%s: a production application started", tc.name)
+		{"test secret key", func(cfg *laravelturnstile.Config) {
+			cfg.SecretKey = turnstile.NewSecret(testSecret)
+		}, "test secret key"},
+		{"test site key", func(cfg *laravelturnstile.Config) {
+			cfg.SiteKey = testSiteKey
+		}, "test site key"},
+		{"missing site key", func(cfg *laravelturnstile.Config) {
+			cfg.SiteKey = ""
+		}, "TURNSTILE_SITE_KEY is not set"},
+		{"missing secret key", func(cfg *laravelturnstile.Config) {
+			cfg.SecretKey = turnstile.Secret{}
+		}, "TURNSTILE_SECRET_KEY is not set"},
+		{"test fake", func(cfg *laravelturnstile.Config) {
+			cfg.Verifier = turnstiletest.New()
+		}, "turnstiletest.Fake"},
+		{"client with the test secret", func(cfg *laravelturnstile.Config) {
+			cfg.Verifier = clientWith(turnstile.NewSecret(testSecret))
+		}, "Config.Verifier client holds one of Cloudflare's test secret keys"},
+		{"client without a key", func(cfg *laravelturnstile.Config) {
+			cfg.Verifier = &turnstile.Client{}
+		}, "Config.Verifier client has no secret key"},
+		{"nil client", func(cfg *laravelturnstile.Config) {
+			cfg.Verifier = (*turnstile.Client)(nil)
+		}, "Config.Verifier client has no secret key"},
+	}
+	for _, tc := range cases {
+		_, err := buildApp(t, laravelturnstile.New(real, tc.change), map[string]string{"APP_ENV": "production"})
+		if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+			t.Errorf("%s: error = %v, want one that says %q", tc.name, err, tc.wantErr)
 		}
 	}
 
-	// Real keys start it.
-	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	// Real keys start it, with or without a widget, and so does a client built
+	// with a real key.
+	for name, pkg := range map[string]laravel.Package{
+		"keys from the environment": laravelturnstile.New(real),
+		"no widget": laravelturnstile.New(real, func(cfg *laravelturnstile.Config) {
+			cfg.SiteKey, cfg.APIOnly = "", true
+		}),
+		"prebuilt client": laravelturnstile.New(real, func(cfg *laravelturnstile.Config) {
+			cfg.Verifier = clientWith(turnstile.NewSecret(realSecret))
+		}),
+	} {
+		if _, err := buildApp(t, pkg, map[string]string{"APP_ENV": "production"}); err != nil {
+			t.Errorf("%s: a valid production application did not start: %v", name, err)
+		}
+	}
+}
+
+// TestConfigNeverRevealsTheSecret checks that the key cannot leave a Config
+// through formatting, logging or encoding, also when another struct holds
+// the Config in an exported or an unexported field.
+func TestConfigNeverRevealsTheSecret(t *testing.T) {
+	t.Parallel()
+
+	const marker = "0x4AAAAAAA-marker-secret-9f3a"
+	cfg := laravelturnstile.Config{
+		SiteKey:    "0x4AAAAAAA-site-key",
+		SecretKey:  turnstile.NewSecret(marker),
+		Hostnames:  []string{"example.com"},
+		Attempts:   3,
+		HTTPClient: &http.Client{},
+	}
+	type exported struct{ Config laravelturnstile.Config }
+	type unexported struct{ config laravelturnstile.Config }
+	targets := []any{cfg, exported{cfg}, unexported{cfg}}
+
+	var buf bytes.Buffer
+	for _, target := range targets {
+		for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%X", "%d", "%+q"} {
+			fmt.Fprintf(&buf, verb+"\n", target)
+		}
+	}
+	for _, handler := range []slog.Handler{
+		slog.NewTextHandler(&buf, nil),
+		slog.NewJSONHandler(&buf, nil),
+	} {
+		logger := slog.New(handler)
+		logger.Info("settings", "config", cfg, "exported", exported{cfg}, "unexported", unexported{cfg})
+		logger.Error("settings", "value", slog.AnyValue(cfg))
+	}
+	// A Config with an http.Client cannot be encoded at all; one without it
+	// can, and the key encodes as [REDACTED].
+	plain := cfg
+	plain.HTTPClient = nil
+	for _, target := range []any{plain, exported{plain}, unexported{plain}} {
+		raw, err := json.Marshal(target)
+		if err != nil {
+			t.Fatalf("Marshal(%T): %v", target, err)
+		}
+		buf.Write(raw)
+		buf.WriteByte('\n')
+	}
+	if _, err := json.Marshal(cfg); err == nil {
+		t.Fatal("a Config with an HTTPClient should not be encodable")
+	}
+	if strings.Contains(buf.String(), marker) {
+		t.Fatalf("the secret key appeared in formatted, logged or encoded output:\n%s", buf.String())
+	}
+
+	// The key itself is still there for the client.
+	if cfg.SecretKey.IsZero() || cfg.SecretKey.String() != "[REDACTED]" {
+		t.Fatalf("SecretKey = %q", cfg.SecretKey.String())
+	}
+}
+
+// TestHostnamesAreNormalizedOnce checks that a hostname with spaces around it
+// is trimmed before both the verifier and the rule compare it, and that only
+// ASCII letters match case-insensitively.
+func TestHostnamesAreNormalizedOnce(t *testing.T) {
+	t.Parallel()
+
+	hostname := "example.com"
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"success":true,"error-codes":[],"hostname":"` + hostname + `"}`))
+	}))
 	defer srv.Close()
-	if _, err := buildApp(t, withServer(srv, func(cfg *laravelturnstile.Config) {
-		cfg.SiteKey, cfg.SecretKey = realKey, realSecret
-	}), map[string]string{"APP_ENV": "production"}); err != nil {
-		t.Fatalf("production application did not start: %v", err)
+
+	// The application's list.
+	client := newApp(t, appOptions{pkg: withServer(srv, func(cfg *laravelturnstile.Config) {
+		cfg.Hostnames = []string{" Example.COM "}
+	})})
+	client.From("/contact").Post("/contact", form("hello", "a.real.token")).AssertOK().AssertSee("sent")
+
+	// The field's own list, in place of the application's.
+	field := laravelturnstile.Rule().Hostnames("\tOther.Example\n")
+	client = newApp(t, appOptions{pkg: withServer(srv, func(cfg *laravelturnstile.Config) {
+		cfg.Hostnames = []string{"elsewhere.example"}
+	}), rule: &field})
+	hostname = "other.example"
+	client.PostJSON("/api/contact", jsonForm("a.real.token")).AssertOK()
+
+	// A look-alike character outside ASCII is not the letter it resembles.
+	hostname = "e\u212Aample.com"
+	client = newApp(t, appOptions{pkg: withServer(srv, func(cfg *laravelturnstile.Config) {
+		cfg.Hostnames = []string{"example.com"}
+	})})
+	client.From("/contact").Post("/contact", form("hello", "a.real.token")).
+		AssertInvalidMessage(tokenField, msgUnexpected)
+
+	// A hostname that is not printable ASCII stops the application.
+	_, err := buildApp(t, laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+		cfg.SecretKey = turnstile.NewSecret(testSecret)
+		cfg.Hostnames = []string{"exámple.com"}
+	}), nil)
+	if err == nil || !strings.Contains(err.Error(), "TURNSTILE_HOSTNAMES") {
+		t.Fatalf("error = %v, want a TURNSTILE_HOSTNAMES error", err)
 	}
 }
 

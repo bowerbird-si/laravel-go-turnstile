@@ -50,6 +50,7 @@ type fxCase struct {
 	Dummy        string      `json:"dummy"`
 	Kind         string      `json:"kind"`
 	Class        string      `json:"class"`
+	Message      string      `json:"message"`
 
 	// validation results
 	Passes   *bool    `json:"passes"`
@@ -121,6 +122,10 @@ func TestConformanceValidation(t *testing.T) {
 			want, ok := validationExpectations[c.ID]
 			if !ok {
 				t.Fatalf("no Go expectation for case %q", c.ID)
+			}
+			if !want.same {
+				// The port deliberately differs: the fixture shows what PHP did.
+				assertPHPValidation(t, c, want.php)
 			}
 			var in validationInput
 			if err := json.Unmarshal(c.Case, &in); err != nil {
@@ -225,12 +230,39 @@ func (in validationInput) body(t *testing.T) []byte {
 	return body
 }
 
-// validationCase is the Go result of a case the port answers differently.
+// validationCase is the Go result of a case: the same as PHP's, or different,
+// with what PHP recorded so the fixture is checked too.
 type validationCase struct {
 	same     bool
+	php      phpValidation
 	passes   bool
 	messages []string
 	calls    int
+}
+
+// phpValidation is what PHP recorded for a case the port answers differently.
+type phpValidation struct {
+	throws   bool // PHP threw a TypeError before the rule answered
+	passes   bool
+	messages []string
+	calls    int // how many times PHP's client was asked
+}
+
+// assertPHPValidation checks that the fixture records the PHP result the
+// expectation was written against.
+func assertPHPValidation(t *testing.T, c fxCase, want phpValidation) {
+	t.Helper()
+	if want.throws {
+		if c.Kind != "exception" || c.Class != "TypeError" || c.Passes != nil {
+			t.Fatalf("fixture %q: PHP result is now kind=%q class=%q passes=%v, expected a TypeError",
+				c.ID, c.Kind, c.Class, c.Passes)
+		}
+		return
+	}
+	if c.Passes == nil || *c.Passes != want.passes || !slices.Equal(c.Messages, want.messages) || len(c.Called) != want.calls {
+		t.Fatalf("fixture %q: PHP result is now passes=%v messages=%q with %d calls, expected passes=%t messages=%q with %d calls",
+			c.ID, c.Passes, c.Messages, len(c.Called), want.passes, want.messages, want.calls)
+	}
 }
 
 var validationExpectations = map[string]validationCase{
@@ -253,18 +285,30 @@ var validationExpectations = map[string]validationCase{
 	"validation_fail_ar_unknown_code":                     {same: true},
 	"validation_input_max_2048":                           {same: true},
 
-	// A failure without error codes is still a failure.
-	"validation_fail_empty_error_codes": {passes: false, messages: []string{msgUnexpected}, calls: 1},
-	// The rule is implicit: a token that is missing or blank fails without a call.
-	"validation_input_missing":    {passes: false, messages: []string{msgMissing}, calls: 0},
-	"validation_input_blank":      {passes: false, messages: []string{msgMissing}, calls: 0},
-	"validation_input_whitespace": {passes: false, messages: []string{msgMissing}, calls: 0},
-	// Values that are not tokens fail without a call.
-	"validation_input_null":          {passes: false, messages: []string{msgMissing}, calls: 0},
-	"validation_input_array":         {passes: false, messages: []string{msgInvalid}, calls: 0},
-	"validation_input_int":           {passes: false, messages: []string{msgInvalid}, calls: 0},
-	"validation_input_bool":          {passes: false, messages: []string{msgInvalid}, calls: 0},
-	"validation_input_overlong_2049": {passes: false, messages: []string{msgInvalid}, calls: 0},
+	// A failure without error codes passes in PHP, which reports one failure per code.
+	"validation_fail_empty_error_codes": {
+		php:      phpValidation{passes: true, messages: []string{}, calls: 1},
+		passes:   false,
+		messages: []string{msgUnexpected},
+		calls:    1,
+	},
+	// The rule is implicit: a missing or blank token fails without a call.
+	// PHP's rule is not implicit, so it skips the value.
+	"validation_input_missing":    {php: phpValidation{passes: true, messages: []string{}}, passes: false, messages: []string{msgMissing}, calls: 0},
+	"validation_input_blank":      {php: phpValidation{passes: true, messages: []string{}}, passes: false, messages: []string{msgMissing}, calls: 0},
+	"validation_input_whitespace": {php: phpValidation{passes: true, messages: []string{}}, passes: false, messages: []string{msgMissing}, calls: 0},
+	// Values that are not tokens fail without a call. PHP throws on null and
+	// arrays, forwards a scalar as a string, and forwards a long string.
+	"validation_input_null":  {php: phpValidation{throws: true}, passes: false, messages: []string{msgMissing}, calls: 0},
+	"validation_input_array": {php: phpValidation{throws: true}, passes: false, messages: []string{msgInvalid}, calls: 0},
+	"validation_input_int":   {php: phpValidation{passes: false, messages: []string{msgInvalid}, calls: 1}, passes: false, messages: []string{msgInvalid}, calls: 0},
+	"validation_input_bool":  {php: phpValidation{passes: false, messages: []string{msgInvalid}, calls: 1}, passes: false, messages: []string{msgInvalid}, calls: 0},
+	"validation_input_overlong_2049": {
+		php:      phpValidation{passes: true, messages: []string{}, calls: 1},
+		passes:   false,
+		messages: []string{msgInvalid},
+		calls:    0,
+	},
 }
 
 func TestConformanceValidationCoversEveryCase(t *testing.T) {
@@ -304,14 +348,21 @@ func newConformanceApp(t *testing.T, pkg laravel.Package, required bool) *larave
 }
 
 // facadeExpectations is what the /verify route answers, through the service
-// lookup, for each facade case. "dummy only" cases check Dummy() alone.
-var facadeExpectations = map[string]string{
-	"facade_siteverify_success": "success",
-	"facade_dummy":              "dummy only",
-	"facade_fake":               "success",
-	"facade_fake_fail":          "codes: invalid-input-response",
-	// PHP cannot resolve the client here; the port's service fails closed.
-	"facade_dummy_without_secret": "codes: missing-input-secret",
+// lookup, for each facade case. "dummy only" cases check Dummy() alone. A
+// phpThrows case is one where PHP cannot resolve the facade at all.
+type facadeCase struct {
+	answer    string
+	phpThrows bool
+}
+
+var facadeExpectations = map[string]facadeCase{
+	"facade_siteverify_success": {answer: "success"},
+	"facade_dummy":              {answer: "dummy only"},
+	"facade_fake":               {answer: "success"},
+	"facade_fake_fail":          {answer: "codes: invalid-input-response"},
+	// PHP cannot resolve the client without a secret: it throws. The port's
+	// service fails closed.
+	"facade_dummy_without_secret": {answer: "codes: missing-input-secret", phpThrows: true},
 }
 
 func TestConformanceFacade(t *testing.T) {
@@ -335,18 +386,25 @@ func TestConformanceFacade(t *testing.T) {
 			if c.Dummy != "" && laravelturnstile.Dummy() != c.Dummy {
 				t.Fatalf("Dummy() = %q, PHP %q", laravelturnstile.Dummy(), c.Dummy)
 			}
-			// The fixture shows the recorded PHP result.
-			if c.Success != nil {
+			// The fixture shows the recorded PHP result: what the facade answered,
+			// or that resolving it threw.
+			switch {
+			case want.phpThrows:
+				if c.Kind != "exception" || c.Class != "TypeError" || !strings.Contains(c.Message, "must be of type string, null given") {
+					t.Fatalf("%s: PHP result is now kind=%q class=%q message=%q, expected a TypeError",
+						c.ID, c.Kind, c.Class, c.Message)
+				}
+			case c.Success != nil:
 				php := "success"
 				if !*c.Success {
 					php = "codes: " + strings.Join(c.ErrorCodes, ",")
 				}
-				if php != want {
-					t.Fatalf("%s: Go answers %q where PHP answers %q; the expectation is wrong", c.ID, want, php)
+				if php != want.answer {
+					t.Fatalf("%s: Go answers %q where PHP answers %q; the expectation is wrong", c.ID, want.answer, php)
 				}
 			}
 
-			if want == "dummy only" {
+			if want.answer == "dummy only" {
 				return
 			}
 			var (
@@ -370,20 +428,24 @@ func TestConformanceFacade(t *testing.T) {
 				// siteverify through the service lookup, answered by the scripted attempt.
 				srv = newAnswerServer(t, in.Attempts[0])
 				pkg = laravelturnstile.New(func(cfg *laravelturnstile.Config) {
-					cfg.SecretKey = deref(in.ConfigSecret)
+					cfg.SecretKey = turnstile.NewSecret(deref(in.ConfigSecret))
 					cfg.Endpoint = srv.URL
 					cfg.HTTPClient = srv.Client()
 				})
 			}
 
 			res := newFacadeApp(t, pkg).Post("/verify", url.Values{"token": {token}})
-			if res.Body != want {
-				t.Fatalf("%s: /verify answered %q, want %q", c.ID, res.Body, want)
+			if res.Body != want.answer {
+				t.Fatalf("%s: /verify answered %q, want %q", c.ID, res.Body, want.answer)
 			}
 			if srv != nil && len(c.Requests) > 0 {
+				// The port sends the fields PHP sent, with the same values.
 				form, _ := url.ParseQuery(srv.lastBody())
-				if form.Get("secret") != deref(in.ConfigSecret) || form.Get("response") != in.Token {
-					t.Errorf("Go sent %v, PHP sent %v", form, c.Requests[0].Form)
+				for _, field := range []string{"secret", "response"} {
+					sent := c.Requests[0].Form[field]
+					if sent == nil || form.Get(field) != *sent {
+						t.Errorf("%s: the port sent %s=%q, PHP sent %v", c.ID, field, form.Get(field), sent)
+					}
 				}
 			}
 		})

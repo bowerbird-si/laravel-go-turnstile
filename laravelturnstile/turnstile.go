@@ -48,8 +48,10 @@ type Config struct {
 	// PHP: services.turnstile.key.
 	SiteKey string
 	// SecretKey is the secret key sent to Cloudflare (TURNSTILE_SECRET_KEY).
+	// Build it with turnstile.NewSecret: a Secret prints and encodes as
+	// "[REDACTED]", also inside this Config.
 	// PHP: services.turnstile.secret.
-	SecretKey string
+	SecretKey turnstile.Secret
 	// Hostnames restricts successful verifications to responses whose hostname
 	// matches one of them, ASCII case-insensitively (TURNSTILE_HOSTNAMES,
 	// comma-separated).
@@ -105,7 +107,7 @@ func (c *Config) readFrom(env *config.Env) {
 	c.SiteKey = env.String("TURNSTILE_SITE_KEY", c.SiteKey)
 	// Lookup, not String: an invalid secret is reported without its value.
 	if secret, ok := env.Lookup("TURNSTILE_SECRET_KEY"); ok {
-		c.SecretKey = secret
+		c.SecretKey = turnstile.NewSecret(secret)
 	}
 	c.Hostnames = env.List("TURNSTILE_HOSTNAMES")
 	c.SendRemoteIP = env.Bool("TURNSTILE_SEND_REMOTE_IP", c.SendRemoteIP)
@@ -218,15 +220,32 @@ type service struct {
 func newService(cfg Config, env config.Environment) (*service, error) {
 	production := env == config.Production
 
+	// Hostnames are normalized once; the verifier and the rule's own check then
+	// compare the same list.
+	hostnames, err := turnstile.NormalizeHostnames(cfg.Hostnames)
+	if err != nil {
+		return nil, fmt.Errorf("TURNSTILE_HOSTNAMES: %w", err)
+	}
+
 	if production {
 		if turnstile.IsTestSiteKey(cfg.SiteKey) {
 			return nil, errors.New("TURNSTILE_SITE_KEY is one of Cloudflare's test site keys, which every visitor passes or fails: set the site's own key")
 		}
-		if turnstile.IsTestSecretKey(cfg.SecretKey) {
+		if cfg.SecretKey.IsTestKey() {
 			return nil, errors.New("TURNSTILE_SECRET_KEY is one of Cloudflare's test secret keys, which accept the dummy token: set the site's own key")
 		}
 		if fake, ok := cfg.Verifier.(testFake); ok && fake.IsTurnstileTestFake() {
 			return nil, errors.New("a turnstiletest.Fake passes every token and cannot be installed in production")
+		}
+		// A client of this package carries its own key, so it is held to the
+		// same rule as the key set through Config.SecretKey.
+		if client, ok := cfg.Verifier.(*turnstile.Client); ok {
+			switch client.KeyState() {
+			case turnstile.NoKey:
+				return nil, errors.New("the Config.Verifier client has no secret key, so every verification would fail")
+			case turnstile.TestKey:
+				return nil, errors.New("the Config.Verifier client holds one of Cloudflare's test secret keys, which accept the dummy token")
+			}
 		}
 	}
 
@@ -240,7 +259,7 @@ func newService(cfg Config, env config.Environment) (*service, error) {
 	svc := &service{
 		siteKey:      cfg.SiteKey,
 		messages:     messages,
-		hostnames:    slices.Clone(cfg.Hostnames),
+		hostnames:    hostnames,
 		sendRemoteIP: cfg.SendRemoteIP,
 		dontFlash:    append([]string{turnstile.ResponseField}, cfg.DontFlashFields...),
 	}
@@ -249,12 +268,12 @@ func newService(cfg Config, env config.Environment) (*service, error) {
 	switch {
 	case cfg.Verifier != nil:
 		verifier = cfg.Verifier
-	case cfg.SecretKey == "" && !production:
+	case cfg.SecretKey.IsZero() && !production:
 		// Without a key outside production, every verification fails closed
 		// with missing-input-secret until one is configured.
 		verifier = &turnstile.Client{}
 	default:
-		if cfg.SecretKey == "" {
+		if cfg.SecretKey.IsZero() {
 			return nil, errors.New("TURNSTILE_SECRET_KEY is not set")
 		}
 		opts := []turnstile.Option{
@@ -262,7 +281,7 @@ func newService(cfg Config, env config.Environment) (*service, error) {
 			turnstile.WithTimeout(cfg.Timeout),
 			turnstile.WithTotalTimeout(cfg.TotalTimeout),
 			turnstile.WithAttempts(cfg.Attempts),
-			turnstile.WithHostnames(cfg.Hostnames...),
+			turnstile.WithHostnames(hostnames...),
 		}
 		if cfg.HTTPClient != nil {
 			opts = append(opts, turnstile.WithHTTPClient(cfg.HTTPClient))
@@ -270,7 +289,7 @@ func newService(cfg Config, env config.Environment) (*service, error) {
 		if cfg.Endpoint != "" {
 			opts = append(opts, turnstile.WithEndpoint(cfg.Endpoint))
 		}
-		client, err := turnstile.New(turnstile.NewSecret(cfg.SecretKey), opts...)
+		client, err := turnstile.New(cfg.SecretKey, opts...)
 		if err != nil {
 			return nil, err
 		}

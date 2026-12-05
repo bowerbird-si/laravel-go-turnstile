@@ -117,12 +117,16 @@ func (r ValidationRule) Validate(ctx context.Context, field validation.Field) er
 	}
 
 	hostnames := svc.hostnames
-	opts := make([]turnstile.VerifyOption, 0, 4)
 	if r.hasHostnames {
-		// The field's own list replaces the application's; an empty one accepts any hostname.
-		hostnames = r.hostnames
-		opts = append(opts, turnstile.ExpectHostnames(hostnames...))
-	} else if len(hostnames) > 0 {
+		// The field's own list replaces the application's, normalized the same
+		// way; an empty one accepts any hostname.
+		var err error
+		if hostnames, err = turnstile.NormalizeHostnames(r.hostnames); err != nil {
+			return err
+		}
+	}
+	opts := make([]turnstile.VerifyOption, 0, 4)
+	if r.hasHostnames || len(hostnames) > 0 {
 		opts = append(opts, turnstile.ExpectHostnames(hostnames...))
 	}
 	if r.action != "" {
@@ -145,6 +149,16 @@ func (r ValidationRule) Validate(ctx context.Context, field validation.Field) er
 		if ip := clientIP(ctx); isUsableIP(ip) {
 			opts = append(opts, turnstile.RemoteIP(ip))
 		}
+	}
+
+	// The options are checked here, before the verifier sees them, so an
+	// invalid one fails the field whatever the verifier does with it.
+	if _, err := turnstile.ResolveVerifyOptions(opts...); err != nil {
+		code := turnstile.BadRequest
+		if errors.Is(err, turnstile.ErrInvalidOption) {
+			code = turnstile.InternalError
+		}
+		return field.Fail(messages.For(code))
 	}
 
 	resp, err := svc.verifier.Verify(ctx, token, opts...)

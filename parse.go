@@ -5,9 +5,15 @@ import (
 	"encoding/json/jsontext"
 	"io"
 	"net/http"
+	"regexp"
 	"time"
 	"unicode/utf8"
 )
+
+// rfc3339Timestamp is the shape of an RFC 3339 date-time: a date, T, a time,
+// an optional fraction of digits behind a dot, and Z or an hour and minute
+// offset.
+var rfc3339Timestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$`)
 
 // ParseResponse strictly decodes a Cloudflare Turnstile siteverify HTTP response.
 //
@@ -100,6 +106,11 @@ func ParseResponse(status int, body []byte) (Response, error) {
 				return failUnavailable()
 			}
 			if !isNull && s != "" {
+				// RFC 3339 only: any other spelling Go's parser accepts, such
+				// as a comma before the fraction, is not trusted.
+				if !rfc3339Timestamp.MatchString(s) {
+					return failUnavailable()
+				}
 				parsed, err := time.Parse(time.RFC3339Nano, s)
 				if err != nil {
 					return failUnavailable()

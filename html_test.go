@@ -130,6 +130,15 @@ func TestScriptRenderingAndAllowlist(t *testing.T) {
 		t.Errorf("Script attrs = %q, want %q", html, wantAttrs)
 	}
 
+	html, err = turnstile.Script(turnstile.Attr{Name: "ID", Value: "ts_script"})
+	if err != nil {
+		t.Fatalf("Script with an id: %v", err)
+	}
+	wantID := `<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer id="ts_script"></script>`
+	if string(html) != wantID {
+		t.Errorf("Script id = %q, want %q", html, wantID)
+	}
+
 	html, err = turnstile.ScriptWithOptions(turnstile.ScriptOptions{
 		ExplicitRender: true,
 		Onload:         "onloadTurnstileCallback",
@@ -155,6 +164,8 @@ func TestScriptRenderingAndAllowlist(t *testing.T) {
 		{{Name: "onerror", Value: "alert(1)"}},
 		{{Name: "style", Value: "display:none"}},
 		{{Name: "nonce", Value: "a"}, {Name: "NONCE", Value: "b"}},
+		{{Name: "id", Value: "bad id"}},
+		{{Name: "id", Value: "1abc"}},
 	}
 	for _, attrs := range rejected {
 		if got, err := turnstile.Script(attrs...); !errors.Is(err, turnstile.ErrInvalidAttr) {

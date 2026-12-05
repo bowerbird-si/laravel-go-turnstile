@@ -49,15 +49,16 @@ type fxCase struct {
 	Dummy        string          `json:"dummy"`
 
 	// fake, validation, and view results.
-	Steps    []fxStep    `json:"steps"`
-	Token    string      `json:"token"`
-	Kind     string      `json:"kind"`
-	Class    string      `json:"class"`
-	Message  string      `json:"message"`
-	Passes   *bool       `json:"passes"`
-	Messages []string    `json:"messages"`
-	Html     string      `json:"html"`
-	Elements []fxElement `json:"elements"`
+	Steps        []fxStep    `json:"steps"`
+	Token        string      `json:"token"`
+	Kind         string      `json:"kind"`
+	Class        string      `json:"class"`
+	Message      string      `json:"message"`
+	Passes       *bool       `json:"passes"`
+	Messages     []string    `json:"messages"`
+	Html         string      `json:"html"`
+	Elements     []fxElement `json:"elements"`
+	ViewOverride bool        `json:"view_override"`
 
 	// client and translation results.
 	InterfaceMethods []map[string]any  `json:"interface_methods"`
@@ -171,8 +172,10 @@ func assertPHPResult(t *testing.T, c fxCase, want outcome, wantCodes []string) {
 	}
 }
 
-// assertGoResult checks the Go port's result.
-func assertGoResult(t *testing.T, id string, resp turnstile.Response, err error, want outcome, wantCodes []string) {
+// assertGoResult checks the Go port's result: the error's sentinel and codes,
+// and the codes on the response. A failure keeps Cloudflare's codes on the
+// response, even when there are none; its error then says unexpected.
+func assertGoResult(t *testing.T, id string, resp turnstile.Response, err error, want outcome, wantCodes, respCodes []string) {
 	t.Helper()
 	if resp.Success() != (err == nil) {
 		t.Fatalf("%s: Response.Success() = %t with err = %v", id, resp.Success(), err)
@@ -192,14 +195,18 @@ func assertGoResult(t *testing.T, id string, resp turnstile.Response, err error,
 	if err == nil || !errors.Is(err, sentinel) {
 		t.Fatalf("%s: Verify error = %v, want %v", id, err, sentinel)
 	}
-	// An unavailable verification and a missing secret carry their own code.
-	if len(wantCodes) == 0 {
-		switch want {
-		case outUnavailable:
-			wantCodes = codes("internal-error")
-		case outNoSecret:
-			wantCodes = codes("missing-input-secret")
-		}
+	// A verification the port refused itself answers with its own code, on the
+	// response and the error alike.
+	switch want {
+	case outUnavailable:
+		wantCodes, respCodes = codes("internal-error"), codes("internal-error")
+	case outNoSecret:
+		wantCodes, respCodes = codes("missing-input-secret"), codes("missing-input-secret")
+	case outInvalidToken:
+		respCodes = wantCodes
+	}
+	if got := codesToStrings(resp.ErrorCodes()); !slices.Equal(got, respCodes) {
+		t.Fatalf("%s: response codes = %q, want %q", id, got, respCodes)
 	}
 	if got := codesToStrings(turnstile.Codes(err)); !slices.Equal(got, wantCodes) {
 		t.Fatalf("%s: codes = %q, want %q", id, got, wantCodes)
@@ -317,6 +324,19 @@ var siteverifyExpectations = map[string]svCase{
 	"siteverify_text_html_content_type": {php: outPass, goOut: outPass, attempts: 1},
 	"siteverify_no_content_type":        {php: outPass, goOut: outPass, attempts: 1},
 	"siteverify_dummy_token":            {php: outPass, goOut: outPass, attempts: 0},
+}
+
+// phpRequests is how many requests the fixture records for PHP when it is not
+// one per attempt. PHP retries every non-200 reply, and its HTTP client follows
+// a redirect: three attempts of six requests each.
+var phpRequests = map[string]int{
+	"siteverify_http_302":           18,
+	"siteverify_http_400":           3,
+	"siteverify_http_408_then_200":  2,
+	"siteverify_http_429_then_200":  2,
+	"siteverify_http_500_exhausted": 3,
+	"siteverify_http_500_then_200":  3,
+	"siteverify_connection_error":   3,
 }
 
 // siteverifyInput is a case's input: the keys, the token, and the scripted answers.
@@ -491,6 +511,16 @@ func TestConformanceSiteverify(t *testing.T) {
 
 			// The fixture shows the recorded PHP result.
 			assertPHPResult(t, c, want.php, want.phpCodes)
+			// PHP's request count is one per attempt, except that its HTTP
+			// client follows a redirect on each of them.
+			phpRequests, retried := phpRequests[c.ID]
+			if !retried {
+				phpRequests = 1
+			}
+			if c.AttemptCount != phpRequests || len(c.Requests) != phpRequests {
+				t.Fatalf("fixture %q: PHP recorded %d requests in %d attempts, expected %d",
+					c.ID, len(c.Requests), c.AttemptCount, phpRequests)
+			}
 
 			var in siteverifyInput
 			decodeInto(t, c.Case, &in)
@@ -502,7 +532,7 @@ func TestConformanceSiteverify(t *testing.T) {
 
 			token := in.token(t)
 			resp, err := client.Verify(context.Background(), token)
-			assertGoResult(t, c.ID, resp, err, want.goOut, want.goCodes)
+			assertGoResult(t, c.ID, resp, err, want.goOut, want.goCodes, want.phpCodes)
 
 			hits, seen := srv.requests()
 			if hits != want.attempts {
@@ -529,15 +559,24 @@ func TestConformanceSiteverify(t *testing.T) {
 				}
 			}
 
-			// PHP sent the configured secret. It differs from the client's own
-			// secret only in the constructor case.
-			if len(seen) > 0 && len(c.Requests) > 0 && in.ConfigSecret != nil {
+			// PHP sends the configured secret, which differs from the client's
+			// own secret only where PHP ignores the constructor argument.
+			if len(seen) > 0 && in.ConfigSecret != nil {
+				phpSecret := c.Requests[0].Form["secret"]
+				sentSecret := seen[0].Form.Get("secret")
 				if got := c.Requests[0].Form["response"]; got == nil || *got != token {
 					t.Errorf("fixture: PHP was sent response %v, the case says %q", got, token)
 				}
-				sentSecret := seen[0].Form.Get("secret")
-				if *in.ConfigSecret != sentSecret && c.ID != "siteverify_constructor_secret_bug" {
-					t.Errorf("Go sent secret %q, PHP sent %q", sentSecret, *in.ConfigSecret)
+				switch c.ID {
+				case "siteverify_constructor_secret_bug":
+					if phpSecret == nil || *phpSecret != "secret-from-config" || sentSecret != "secret-from-constructor" {
+						t.Errorf("secret: PHP sent %v, the port sent %q; want the configured secret and the client's own",
+							phpSecret, sentSecret)
+					}
+				default:
+					if phpSecret == nil || *phpSecret != *in.ConfigSecret || sentSecret != *in.ConfigSecret {
+						t.Errorf("secret: PHP sent %v, the port sent %q, want the configured %q", phpSecret, sentSecret, *in.ConfigSecret)
+					}
 				}
 			}
 
@@ -607,7 +646,7 @@ func TestConformanceFake(t *testing.T) {
 				}
 			}
 			resp, err := fake.Verify(context.Background(), c.Token)
-			assertGoResult(t, c.ID, resp, err, want.goOut, want.goCodes)
+			assertGoResult(t, c.ID, resp, err, want.goOut, want.goCodes, want.goCodes)
 		})
 	}
 }
@@ -774,45 +813,114 @@ const (
 	viewAdapter viewMode = "adapter" // replayed by the Laravel adapter: a replaced view function
 )
 
-var viewExpectations = map[string]viewMode{
-	"view_scripts_default":                 viewSame,
-	"view_scripts_nonce":                   viewSame,
-	"view_scripts_data_attribute":          viewSame,
-	"view_scripts_duplicate_src":           viewRefused,
-	"view_scripts_event_handler":           viewRefused,
-	"view_scripts_escaping":                viewSame,
-	"view_scripts_published_view_override": viewAdapter,
+// viewCase says how the Go renderers answer a view case and, when they refuse
+// it, what the fixture must show PHP did instead.
+type viewCase struct {
+	goMode viewMode
+	php    phpView
+}
 
-	"view_widget_default":                        viewSame,
-	"view_widget_missing_site_key":               viewRefused,
-	"view_widget_site_key_escaping":              viewSame,
-	"view_widget_custom_class":                   viewSame,
-	"view_widget_action":                         viewSame,
-	"view_widget_cdata":                          viewSame,
-	"view_widget_callback":                       viewSame,
-	"view_widget_expired_callback":               viewSame,
-	"view_widget_error_callback":                 viewSame,
-	"view_widget_theme":                          viewSame,
-	"view_widget_tabindex":                       viewSame,
-	"view_widget_all_documented_options":         viewSame,
-	"view_widget_custom_id":                      viewIDKept,
-	"view_widget_invalid_id_space":               viewRefused,
-	"view_widget_invalid_id_hyphen":              viewRefused,
-	"view_widget_id_trailing_newline":            viewRefused,
-	"view_widget_id_leading_digit":               viewRefused,
-	"view_widget_id_empty":                       viewRefused,
-	"view_widget_id_invalid_with_wire_model":     viewRefused,
-	"view_widget_wire_model":                     viewRefused,
-	"view_widget_wire_model_custom_id":           viewRefused,
-	"view_widget_wire_model_nonce":               viewRefused,
-	"view_widget_wire_model_callback_precedence": viewRefused,
-	"view_widget_wire_model_escaping":            viewRefused,
-	"view_widget_nonce_without_wire_model":       viewRefused,
-	"view_widget_custom_attr":                    viewSame,
-	"view_widget_escaping":                       viewSame,
-	"view_widget_event_handler":                  viewRefused,
-	"view_widget_overrides_sitekey":              viewRefused,
-	"view_widget_published_view_override":        viewAdapter,
+// phpView is the PHP result of a refused view case: PHP threw, or it rendered
+// a first element with each named attribute that many times, followed by
+// that many more elements.
+type phpView struct {
+	throws bool
+	attrs  map[string]int
+	after  int
+	// emptySiteKey: PHP rendered data-sitekey="".
+	emptySiteKey bool
+}
+
+var viewExpectations = map[string]viewCase{
+	"view_scripts_default":                 {goMode: viewSame},
+	"view_scripts_nonce":                   {goMode: viewSame},
+	"view_scripts_data_attribute":          {goMode: viewSame},
+	"view_scripts_duplicate_src":           {goMode: viewRefused, php: phpView{attrs: map[string]int{"src": 2}}},
+	"view_scripts_event_handler":           {goMode: viewRefused, php: phpView{attrs: map[string]int{"onload": 1}}},
+	"view_scripts_escaping":                {goMode: viewSame},
+	"view_scripts_published_view_override": {goMode: viewAdapter},
+
+	"view_widget_default":                        {goMode: viewSame},
+	"view_widget_missing_site_key":               {goMode: viewRefused, php: phpView{attrs: map[string]int{"data-sitekey": 1}, emptySiteKey: true}},
+	"view_widget_site_key_escaping":              {goMode: viewSame},
+	"view_widget_custom_class":                   {goMode: viewSame},
+	"view_widget_action":                         {goMode: viewSame},
+	"view_widget_cdata":                          {goMode: viewSame},
+	"view_widget_callback":                       {goMode: viewSame},
+	"view_widget_expired_callback":               {goMode: viewSame},
+	"view_widget_error_callback":                 {goMode: viewSame},
+	"view_widget_theme":                          {goMode: viewSame},
+	"view_widget_tabindex":                       {goMode: viewSame},
+	"view_widget_all_documented_options":         {goMode: viewSame},
+	"view_widget_custom_id":                      {goMode: viewIDKept},
+	"view_widget_invalid_id_space":               {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_invalid_id_hyphen":              {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_id_trailing_newline":            {goMode: viewRefused, php: phpView{attrs: map[string]int{"id": 0}}},
+	"view_widget_id_leading_digit":               {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_id_empty":                       {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_id_invalid_with_wire_model":     {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_wire_model":                     {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
+	"view_widget_wire_model_custom_id":           {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
+	"view_widget_wire_model_nonce":               {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
+	"view_widget_wire_model_callback_precedence": {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
+	"view_widget_wire_model_escaping":            {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
+	"view_widget_nonce_without_wire_model":       {goMode: viewRefused, php: phpView{attrs: map[string]int{"nonce": 0}}},
+	"view_widget_custom_attr":                    {goMode: viewSame},
+	"view_widget_escaping":                       {goMode: viewSame},
+	"view_widget_event_handler":                  {goMode: viewRefused, php: phpView{attrs: map[string]int{"onclick": 1}}},
+	"view_widget_overrides_sitekey":              {goMode: viewRefused, php: phpView{attrs: map[string]int{"data-sitekey": 2}}},
+	"view_widget_published_view_override":        {goMode: viewAdapter},
+}
+
+// assertPHPView checks that the fixture records the PHP result the
+// expectation was written against: for a refused case, what PHP rendered or
+// that it threw; for any other, one rendered element, replaced by a published
+// view only for the adapter cases.
+func assertPHPView(t *testing.T, c fxCase, want viewCase) {
+	t.Helper()
+	if want.goMode != viewRefused {
+		if len(c.Elements) != 1 {
+			t.Fatalf("fixture %q: expected one PHP element, got %d", c.ID, len(c.Elements))
+		}
+		if c.ViewOverride != (want.goMode == viewAdapter) {
+			t.Fatalf("fixture %q: view_override = %t", c.ID, c.ViewOverride)
+		}
+		return
+	}
+	php := want.php
+	if php.throws {
+		if c.Html != "" || len(c.Elements) != 0 {
+			t.Fatalf("fixture %q: PHP renders %q, expected an exception", c.ID, c.Html)
+		}
+		return
+	}
+	if len(c.Elements) != 1+php.after {
+		t.Fatalf("fixture %q: PHP rendered %d elements (%q), expected %d", c.ID, len(c.Elements), c.Html, 1+php.after)
+	}
+	counts := map[string]int{}
+	for _, attr := range c.Elements[0].Attributes {
+		if name, ok := attr[0].(string); ok {
+			counts[name]++
+		}
+	}
+	for name, wantCount := range php.attrs {
+		if counts[name] != wantCount {
+			t.Errorf("fixture %q: PHP renders %s %d times, expected %d", c.ID, name, counts[name], wantCount)
+		}
+	}
+	if php.emptySiteKey && !hasAttributeValue(c.Elements[0], "data-sitekey", "") {
+		t.Errorf("fixture %q: PHP no longer renders an empty data-sitekey", c.ID)
+	}
+}
+
+func hasAttributeValue(element fxElement, name, value string) bool {
+	for _, attr := range element.Attributes {
+		if n, ok := attr[0].(string); ok && n == name {
+			v, _ := attr[1].(string)
+			return v == value
+		}
+	}
+	return false
 }
 
 type viewInput struct {
@@ -824,13 +932,17 @@ type viewInput struct {
 func TestConformanceViews(t *testing.T) {
 	for _, c := range loadFixture(t, "views") {
 		t.Run(c.ID, func(t *testing.T) {
-			mode, ok := viewExpectations[c.ID]
+			want, ok := viewExpectations[c.ID]
 			if !ok {
 				t.Fatalf("no Go expectation for case %q", c.ID)
 			}
+			mode := want.goMode
 			if mode == viewAdapter {
 				t.Skip("replayed by TestConformanceViewOverride in laravelturnstile")
 			}
+
+			// The fixture shows what PHP rendered, or that PHP threw.
+			assertPHPView(t, c, want)
 
 			var in viewInput
 			decodeInto(t, c.Case, &in)
@@ -861,18 +973,15 @@ func TestConformanceViews(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %s render error = %v", c.ID, in.Component, err)
 			}
-			if len(c.Elements) != 1 {
-				t.Fatalf("fixture: expected one PHP element, got %d", len(c.Elements))
-			}
-			want := c.Elements[0]
+			php := c.Elements[0]
 			if mode == viewIDKept {
 				id := map[string]string{}
 				decodeInto(t, in.Props, &id)
-				want.Attributes = append(slices.Clone(want.Attributes), [2]any{"id", id["id"]})
+				php.Attributes = append(slices.Clone(php.Attributes), [2]any{"id", id["id"]})
 			}
 			elements := parseElements(t, got)
-			if len(elements) != 1 || !reflect.DeepEqual(elements[0], want) {
-				t.Fatalf("%s: Go rendered %s\nwant %s", c.ID, describe(elements), describe([]fxElement{want}))
+			if len(elements) != 1 || !reflect.DeepEqual(elements[0], php) {
+				t.Fatalf("%s: Go rendered %s\nwant %s", c.ID, describe(elements), describe([]fxElement{php}))
 			}
 		})
 	}
@@ -1000,12 +1109,16 @@ func TestConformanceCoversEveryCase(t *testing.T) {
 			t.Errorf("views.json: no Go expectation for %q", c.ID)
 		}
 	}
-	for id, mode := range viewExpectations {
+	for id, want := range viewExpectations {
 		if !fixtureHasCase(t, "views", id) {
 			t.Errorf("views expectation names the unknown case %q", id)
 		}
+		mode := want.goMode
 		if mode == viewAdapter && id != "view_widget_published_view_override" && id != "view_scripts_published_view_override" {
 			t.Errorf("views expectation %q is marked for the adapter, which does not replay it", id)
+		}
+		if mode == viewRefused && !want.php.throws && len(want.php.attrs) == 0 && !want.php.emptySiteKey {
+			t.Errorf("views expectation %q refuses the case without recording what PHP did", id)
 		}
 	}
 	for _, name := range []string{"client", "translations"} {

@@ -1,6 +1,8 @@
 package turnstile
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -141,22 +143,35 @@ func WithEndpoint(rawURL string) Option {
 }
 
 // WithHostnames restricts successful verifications to responses whose hostname
-// matches one of hosts (ASCII case-insensitive). Empty entries are rejected.
+// matches one of hosts, ASCII case-insensitively. Each entry is trimmed and
+// must then be non-empty printable ASCII, or New fails with [ErrInvalidOption].
 func WithHostnames(hosts ...string) Option {
 	return func(o *clientOptions) {
-		cleaned := make([]string, 0, len(hosts))
-		for _, h := range hosts {
-			h = strings.TrimSpace(h)
-			if h == "" || !isPrintableASCII(h) {
-				if o.err == nil {
-					o.err = ErrInvalidOption
-				}
-				return
+		cleaned, err := NormalizeHostnames(hosts)
+		if err != nil {
+			if o.err == nil {
+				o.err = err
 			}
-			cleaned = append(cleaned, h)
+			return
 		}
 		o.hostnames = cleaned
 	}
+}
+
+// NormalizeHostnames trims each hostname and checks that it is non-empty
+// printable ASCII, as every hostname list the package takes is checked. The
+// adapter and the rule use it too, so a list is normalized once and the same
+// result is compared everywhere.
+func NormalizeHostnames(hosts []string) ([]string, error) {
+	cleaned := make([]string, 0, len(hosts))
+	for _, h := range hosts {
+		h = strings.TrimSpace(h)
+		if !isPrintableASCII(h) {
+			return nil, fmt.Errorf("%w: a hostname is empty or not printable ASCII", ErrInvalidOption)
+		}
+		cleaned = append(cleaned, h)
+	}
+	return cleaned, nil
 }
 
 // withClock injects a clock for deterministic Retry-After tests.
@@ -174,7 +189,6 @@ type VerifyOption func(*verifyConfig)
 
 type verifyConfig struct {
 	remoteIP       string
-	hasRemoteIP    bool
 	idempotencyKey string
 	action         string
 	cdata          string
@@ -183,18 +197,26 @@ type verifyConfig struct {
 	err            error
 }
 
-// VerifyParams holds the validated parameters extracted from [VerifyOption]s
-// by [ResolveVerifyOptions]. It allows test fakes and adapters to inspect and
-// honor the same per-call options as [*Client].
+// VerifyParams holds the validated parameters of one call's [VerifyOption]s,
+// as [ResolveVerifyOptions] reads them. A custom Verifier can read them to
+// honour the same options as [*Client].
 type VerifyParams struct {
-	RemoteIP       string
+	// RemoteIP is the visitor's address to send as remoteip, or "" for none.
+	RemoteIP string
+	// IdempotencyKey is the caller's idempotency key, or "" when the client
+	// generates one.
 	IdempotencyKey string
-	Expectations   Expectations
-	HasHostnames   bool
+	// Expectations are the claims a successful response must carry.
+	Expectations Expectations
+	// HasHostnames reports whether the options replaced the client's hostname
+	// allowlist for this call; Expectations.Hostnames is then the list, possibly
+	// empty.
+	HasHostnames bool
 }
 
-// ResolveVerifyOptions evaluates and validates opts using the same rules as
-// [Client.Verify].
+// ResolveVerifyOptions evaluates and validates opts with the rules
+// [Client.Verify] applies. A custom Verifier normally calls [Prepare] instead,
+// which also checks the token and returns a [*VerifyError].
 func ResolveVerifyOptions(opts ...VerifyOption) (VerifyParams, error) {
 	var cfg verifyConfig
 	for _, opt := range opts {
@@ -217,6 +239,43 @@ func ResolveVerifyOptions(opts ...VerifyOption) (VerifyParams, error) {
 	}, nil
 }
 
+// Prepare checks token and opts as [Client.Verify] does before any request,
+// so a Verifier of your own answers the same way. The error it returns is a
+// [*VerifyError] to pass on unchanged: [ErrInvalidToken] for a token that is
+// not one, or an option's own sentinel for an invalid option.
+func Prepare(token string, opts ...VerifyOption) (VerifyParams, error) {
+	if err := ValidateToken(token); err != nil {
+		return VerifyParams{}, err
+	}
+	params, err := ResolveVerifyOptions(opts...)
+	if err != nil {
+		return VerifyParams{}, newVerifyError(optionSentinel(err), nil, "", optionCode(err))
+	}
+	return params, nil
+}
+
+// optionSentinel is the package error an invalid option wraps.
+func optionSentinel(err error) error {
+	switch {
+	case errors.Is(err, ErrInvalidRemoteIP):
+		return ErrInvalidRemoteIP
+	case errors.Is(err, ErrInvalidIdempotencyKey):
+		return ErrInvalidIdempotencyKey
+	default:
+		return ErrInvalidOption
+	}
+}
+
+// optionCode is the Cloudflare error code an invalid option maps to: a
+// parameter that is not an address or not a key is a bad request; anything
+// else is reported as an internal error.
+func optionCode(err error) ErrorCode {
+	if errors.Is(err, ErrInvalidRemoteIP) || errors.Is(err, ErrInvalidIdempotencyKey) {
+		return BadRequest
+	}
+	return InternalError
+}
+
 // RemoteIP sets the optional remoteip parameter sent to Cloudflare siteverify.
 //
 // Passing "" omits remoteip. Any other value must parse with [netip.ParseAddr]
@@ -228,7 +287,6 @@ func RemoteIP(ip string) VerifyOption {
 	return func(c *verifyConfig) {
 		if ip == "" {
 			c.remoteIP = ""
-			c.hasRemoteIP = false
 			return
 		}
 		addr, err := netip.ParseAddr(ip)
@@ -246,7 +304,6 @@ func RemoteIP(ip string) VerifyOption {
 			return
 		}
 		c.remoteIP = addr.String()
-		c.hasRemoteIP = true
 	}
 }
 
@@ -280,21 +337,18 @@ func ExpectCData(cdata string) VerifyOption {
 	}
 }
 
-// ExpectHostnames overrides the client's hostname allowlist for one
+// ExpectHostnames replaces the client's hostname allowlist for one
 // verification call (ASCII case-insensitive). Passing no arguments turns the
-// hostname check off for that call.
+// hostname check off for that call. An entry that is not printable ASCII after
+// trimming makes the call fail with [ErrInvalidOption].
 func ExpectHostnames(hosts ...string) VerifyOption {
 	return func(c *verifyConfig) {
-		cleaned := make([]string, 0, len(hosts))
-		for _, h := range hosts {
-			h = strings.TrimSpace(h)
-			if h == "" || !isPrintableASCII(h) {
-				if c.err == nil {
-					c.err = ErrInvalidOption
-				}
-				return
+		cleaned, err := NormalizeHostnames(hosts)
+		if err != nil {
+			if c.err == nil {
+				c.err = err
 			}
-			cleaned = append(cleaned, h)
+			return
 		}
 		c.hostnames = cleaned
 		c.hasHostnames = true

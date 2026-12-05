@@ -5,6 +5,11 @@ import (
 	"strings"
 )
 
+// The two message tables below are those of
+// ryangjchandler/laravel-cloudflare-turnstile v3.0.4
+// (37f4618ec650521705a4a45cd62f980b235a3f41), resources/lang/en/errors.php and
+// resources/lang/ar/errors.php, under the MIT licence. Its notice is in NOTICE.
+
 // Messages maps Turnstile [ErrorCode] values to human-readable validation
 // messages.
 //

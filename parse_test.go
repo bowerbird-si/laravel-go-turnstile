@@ -147,6 +147,12 @@ func TestParseResponseStrictRejections(t *testing.T) {
 		{"non-string cdata", http.StatusOK, []byte(`{"success":true,"cdata":[]}`)},
 		{"non-object metadata array", http.StatusOK, []byte(`{"success":true,"metadata":[]}`)},
 		{"non-object metadata string", http.StatusOK, []byte(`{"success":true,"metadata":"x"}`)},
+		{"comma fraction in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00,5Z"}`)},
+		{"lowercase z in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00z"}`)},
+		{"lowercase t in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28t15:14:00Z"}`)},
+		{"space instead of T in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28 15:14:00Z"}`)},
+		{"offset without colon in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00+0200"}`)},
+		{"newline at end of challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00Z\n"}`)},
 	}
 
 	for _, tc := range cases {
@@ -217,10 +223,12 @@ func TestResponseConstructorsAccessorsAndSerialization(t *testing.T) {
 		t.Errorf("Marshal failure = %s", string(failJSON))
 	}
 
-	// NewResponse fails closed if success=true is paired with error codes.
+	// NewResponse fails closed when success=true is paired with error codes,
+	// and keeps the codes; PHP keeps success true.
 	contradictory := turnstile.NewResponse(true, turnstile.BadRequest)
-	if contradictory.Success() {
-		t.Fatal("NewResponse(true, codes...) must fail closed")
+	if contradictory.Success() || !slices.Equal(contradictory.ErrorCodes(), []turnstile.ErrorCode{turnstile.BadRequest}) {
+		t.Fatalf("NewResponse(true, codes...) = success %t codes %q, want a failure that keeps the codes",
+			contradictory.Success(), contradictory.ErrorCodes())
 	}
 
 	// Codes(nil) == nil; Codes(other) == [InternalError].

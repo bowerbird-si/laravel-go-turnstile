@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 	"time"
 )
 
@@ -210,10 +209,12 @@ func (r Response) LogValue() slog.Value {
 }
 
 // Expectations configures post-verification claim checks enforced against a
-// successful Cloudflare Turnstile response.
+// successful Cloudflare Turnstile response. Every field is optional: an empty
+// list or string checks nothing.
 type Expectations struct {
-	// Hostnames is an ASCII case-insensitive allowlist of expected response hostnames.
-	// When non-empty, Response.Hostname() must be non-empty and match one entry.
+	// Hostnames is an ASCII case-insensitive allowlist of expected response
+	// hostnames. When non-empty, Response.Hostname() must be non-empty and match
+	// one entry. Normalize entries with [NormalizeHostnames].
 	Hostnames []string
 	// Action is an exact expected response action. When non-empty,
 	// Response.Action() must equal Action.
@@ -254,11 +255,33 @@ func CheckExpectations(resp Response, expect Expectations) error {
 	return nil
 }
 
+// matchesHostname reports whether actual equals one of allowed, comparing
+// ASCII letters case-insensitively and every other byte exactly, so a look-alike
+// character outside ASCII never matches.
 func matchesHostname(actual string, allowed []string) bool {
 	for _, h := range allowed {
-		if h != "" && strings.EqualFold(actual, h) {
+		if h != "" && asciiEqualFold(actual, h) {
 			return true
 		}
 	}
 	return false
+}
+
+func asciiEqualFold(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := 0; i < len(a); i++ {
+		x, y := a[i], b[i]
+		if 'A' <= x && x <= 'Z' {
+			x += 'a' - 'A'
+		}
+		if 'A' <= y && y <= 'Z' {
+			y += 'a' - 'A'
+		}
+		if x != y {
+			return false
+		}
+	}
+	return true
 }

@@ -7,10 +7,12 @@ import (
 	"strings"
 )
 
-// Attr represents an HTML attribute passed to [Widget], [Script], or
-// [ScriptWithOptions].
+// Attr is one HTML attribute for [Widget], [Script], or [ScriptWithOptions].
 type Attr struct {
-	Name  string
+	// Name is the attribute's name, matched case-insensitively and written in
+	// lowercase.
+	Name string
+	// Value is the attribute's value, HTML-escaped in the output.
 	Value string
 }
 
@@ -137,7 +139,8 @@ func Script(attrs ...Attr) (template.HTML, error) {
 // attributes.
 //
 // Reserved attributes (src, async, defer) and non-allowlisted or duplicate
-// attributes are rejected case-insensitively with [ErrInvalidAttr].
+// attributes are rejected case-insensitively with [ErrInvalidAttr]. The id
+// must be a JavaScript identifier, as a widget's id must.
 func ScriptWithOptions(opts ScriptOptions, attrs ...Attr) (template.HTML, error) {
 	src := ScriptURL
 	q := url.Values{}
@@ -169,6 +172,10 @@ func ScriptWithOptions(opts ScriptOptions, attrs ...Attr) (template.HTML, error)
 			return "", ErrInvalidAttr
 		}
 		if !isAllowedScriptAttr(norm) {
+			return "", ErrInvalidAttr
+		}
+		// The id names the element for scripts, as a widget's id does.
+		if norm == "id" && !IsValidIdentifier(attr.Value) {
 			return "", ErrInvalidAttr
 		}
 		seen[norm] = struct{}{}

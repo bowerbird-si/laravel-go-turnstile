@@ -2,7 +2,6 @@ package turnstiletest
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"sync"
 
@@ -16,7 +15,9 @@ const DummyToken = turnstile.DummyToken
 
 // Call records one verification attempt observed by a [*Fake].
 type Call struct {
-	Token  string
+	// Token is the token the call was asked to verify.
+	Token string
+	// Params are the call's options as the fake read them.
 	Params turnstile.VerifyParams
 }
 
@@ -30,7 +31,8 @@ const (
 )
 
 // Fake is an in-memory Turnstile verifier safe for concurrent use across
-// goroutines and t.Parallel() tests.
+// goroutines and t.Parallel() tests. Its outcome is shared by everyone who
+// uses the fake: tests that change the outcome need a fake of their own.
 //
 // Its zero value is ready to use and passes every well-formed token. Pass, Fail,
 // Expire, and Respond are mutually exclusive: the most recent call determines
@@ -138,16 +140,9 @@ func (f *Fake) Verify(ctx context.Context, token string, opts ...turnstile.Verif
 		return turnstile.FailureResponse(turnstile.InternalError),
 			turnstile.NewVerifyError(turnstile.ErrUnavailable, turnstile.InternalError)
 	}
-	if err := turnstile.ValidateToken(token); err != nil {
-		return turnstile.FailureResponse(turnstile.Codes(err)...), err
-	}
-	params, err := turnstile.ResolveVerifyOptions(opts...)
+	params, err := turnstile.Prepare(token, opts...)
 	if err != nil {
-		code := turnstile.BadRequest
-		if errors.Is(err, turnstile.ErrInvalidOption) {
-			code = turnstile.InternalError
-		}
-		return turnstile.FailureResponse(code), turnstile.NewVerifyError(err, code)
+		return turnstile.FailureResponse(turnstile.Codes(err)...), err
 	}
 
 	f.mu.Lock()

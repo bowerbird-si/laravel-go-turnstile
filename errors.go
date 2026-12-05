@@ -108,12 +108,15 @@ type VerifyError struct {
 	detail string
 }
 
-// NewVerifyError constructs a VerifyError with sentinel kind and non-empty codes.
-// If kind is nil it defaults to ErrRejected; if codes is empty it defaults to
-// [Unexpected].
+// NewVerifyError builds the failure a custom Verifier returns. kind must be
+// one of the package's error values; nil or any other error becomes
+// [ErrUnavailable], so an error's text and unwrap chain never carry text from
+// outside the package. An empty codes list gives [Unexpected].
+//
+// PHP equivalent: SiteverifyResponse::failure($errorCodes).
 func NewVerifyError(kind error, codes ...ErrorCode) *VerifyError {
-	if kind == nil {
-		kind = ErrRejected
+	if !isSentinel(kind) {
+		kind = ErrUnavailable
 	}
 	copied := slices.Clone(codes)
 	if len(copied) == 0 {
@@ -123,6 +126,17 @@ func NewVerifyError(kind error, codes ...ErrorCode) *VerifyError {
 		kind:  kind,
 		codes: copied,
 	}
+}
+
+// sentinels are the error values a VerifyError wraps.
+var sentinels = []error{
+	ErrMissingSecret, ErrInvalidEndpoint, ErrInvalidOption, ErrMissingSiteKey,
+	ErrInvalidAttr, ErrInvalidRemoteIP, ErrInvalidIdempotencyKey, ErrInvalidToken,
+	ErrRejected, ErrUnavailable, ErrMismatch,
+}
+
+func isSentinel(err error) bool {
+	return slices.Contains(sentinels, err)
 }
 
 func newVerifyError(kind, ctxErr error, detail string, codes ...ErrorCode) *VerifyError {

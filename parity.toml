@@ -18,34 +18,45 @@ path = "testdata/conformance"
 
 [parity]
 level = "full"
-verified = 2026-12-04
+verified = 2026-12-05
 
-# Every case of the shared fixtures is replayed by a conformance test. A covered row names the
-# cases and tests where the port answers as PHP does; a diverged row says how it differs.
+# Every case of the shared fixtures is replayed by a conformance test, which checks the recorded PHP
+# result as well as the port's. A covered row names the cases and tests where the port answers as
+# PHP does; a diverged row says how it differs. The inventory is what the package does at run time;
+# the Laravel Boost skill bundled upstream is not part of it.
 
 [[ability]]
 id = "config.site-key"
 upstream = "config('services.turnstile.key') / TURNSTILE_SITE_KEY and absent default"
-status = "covered"
+status = "diverged"
 core = true
+reason = "With a site key, the widget and the script tag render as PHP's do. Without one PHP renders data-sitekey=\"\"; the port refuses to render the widget with ErrMissingSiteKey, and a production application does not start without a site key unless it renders no widget."
 tests = [
   "conformance_test.go#view_widget_default",
   "conformance_test.go#view_widget_site_key_escaping",
+  "conformance_test.go#view_widget_missing_site_key",
+  "html_test.go::TestWidgetRenderingAndAllowlist",
   "laravelturnstile/turnstile_test.go::TestFormFlowWithFake",
+  "laravelturnstile/turnstile_test.go::TestProductionStartsOnlyWithRealKeys",
 ]
 
 [[ability]]
 id = "config.secret"
 upstream = "config('services.turnstile.secret') / TURNSTILE_SECRET_KEY and absent default"
 status = "diverged"
-core = true
-reason = "Without a secret key no request is made: outside production every verification fails closed with missing-input-secret, and a production application does not start."
+reason = "Without a secret key no request is made: outside production every verification fails closed with missing-input-secret, where PHP throws a TypeError when it resolves the client. A production application does not start without the key, unless it installs a verifier of its own."
+tests = [
+  "conformance_test.go#siteverify_missing_config_secret",
+  "laravelturnstile/conformance_test.go#facade_dummy_without_secret",
+  "laravelturnstile/turnstile_test.go::TestMissingSecretFailsClosed",
+  "laravelturnstile/turnstile_test.go::TestProductionStartsOnlyWithRealKeys",
+]
 
 [[ability]]
 id = "client.interface"
 upstream = "Contracts\\ClientInterface replaceable scoped binding"
 status = "covered"
-core = false
+core = true
 tests = [
   "conformance_test.go::TestConformanceClient",
   "conformance_test.go#client_interface_binding",
@@ -85,13 +96,16 @@ tests = [
 [[ability]]
 id = "client.siteverify.success"
 upstream = "Client::siteverify() HTTP 200 with success: true"
-status = "covered"
+status = "diverged"
 core = true
+reason = "A success reply is trusted only when challenge_ts, hostname, action and cdata are strings and metadata is an object: a reply whose optional fields have other types passes in PHP and fails closed with internal-error here."
 tests = [
   "conformance_test.go#siteverify_success_minimal",
   "conformance_test.go#siteverify_success_full_metadata",
   "conformance_test.go#siteverify_text_html_content_type",
   "conformance_test.go#siteverify_no_content_type",
+  "conformance_test.go#siteverify_non_empty_metadata_types",
+  "parse_test.go::TestParseResponseStrictRejections",
 ]
 
 [[ability]]
@@ -102,7 +116,10 @@ core = true
 tests = [
   "conformance_test.go#siteverify_failure_invalid_response",
   "conformance_test.go#siteverify_failure_multiple_codes",
+  "conformance_test.go#siteverify_failure_empty_error_codes",
+  "conformance_test.go#siteverify_failure_missing_error_codes",
   "conformance_test.go#siteverify_http_200_internal_error",
+  "parse_test.go::TestParseResponseFailuresAndEmptyCodes",
 ]
 
 [[ability]]
@@ -137,7 +154,7 @@ id = "client.siteverify.fail-closed"
 upstream = "Client::siteverify() non-200 status, redirect, connection failure, or timeout"
 status = "diverged"
 core = true
-reason = "Every non-200 reply, connection failure and timeout fails closed with internal-error, and a redirect is never followed: the reply at the end of a redirect chain is not trusted."
+reason = "An HTTP 201 reply, an exhausted 5xx and a connection failure fail closed with internal-error, as in PHP. Redirects differ: PHP follows them, up to five hops and as a GET, and trusts the reply at the end; the port never follows one. Timeouts have no PHP fixture: the port's deadlines are tested on their own."
 tests = [
   "conformance_test.go#siteverify_http_201",
   "conformance_test.go#siteverify_http_302",
@@ -151,7 +168,7 @@ id = "client.siteverify.retry"
 upstream = "Client::siteverify() Http::retry(3, 100) retry and timeout policy"
 status = "diverged"
 core = true
-reason = "Three attempts in all, within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default). Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried, with one idempotency key shared by the attempts."
+reason = "PHP retries every non-200 reply and every transport error, an HTTP 400 included. The port makes three attempts in all within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default), retries only transport errors, timeouts and HTTP 408, 429 and 5xx, and shares one idempotency key between the attempts."
 tests = [
   "conformance_test.go#siteverify_http_408_then_200",
   "conformance_test.go#siteverify_http_429_then_200",
@@ -171,22 +188,26 @@ tests = ["conformance_test.go#client_dummy_method", "conformance_test.go#sitever
 [[ability]]
 id = "response.construct"
 upstream = "SiteverifyResponse::__construct, $success, and $errorCodes"
-status = "covered"
-core = true
-tests = ["conformance_test.go#response_construct_public_fields"]
+status = "diverged"
+core = false
+reason = "NewResponse(true, codes...) reports a failure that keeps the codes: a response that claims success and carries error codes at once is not trusted. PHP keeps success true."
+tests = [
+  "conformance_test.go#response_construct_public_fields",
+  "parse_test.go::TestResponseConstructorsAccessorsAndSerialization",
+]
 
 [[ability]]
 id = "response.success"
 upstream = "SiteverifyResponse::success()"
 status = "covered"
-core = true
+core = false
 tests = ["conformance_test.go#response_success_factory"]
 
 [[ability]]
 id = "response.failure"
 upstream = "SiteverifyResponse::failure($errorCodes = [])"
 status = "covered"
-core = true
+core = false
 tests = [
   "conformance_test.go#response_failure_default",
   "conformance_test.go#response_failure_with_codes",
@@ -219,7 +240,6 @@ core = true
 tests = [
   "conformance_test.go#fake_fail",
   "conformance_test.go#fake_pass_then_fail",
-  "conformance_test.go#fake_expired_then_fail",
 ]
 
 [[ability]]
@@ -238,7 +258,7 @@ upstream = "FakeClient::pass(), fail(), and expired() state transitions"
 status = "diverged"
 core = false
 reason = "The fake holds one state: Pass, Fail and Expire each replace the previous outcome."
-tests = ["conformance_test.go#fake_expired_then_pass", "turnstiletest/fake_test.go::TestFakeDefaultAndMutuallyExclusiveTransitions"]
+tests = ["conformance_test.go#fake_expired_then_pass", "conformance_test.go#fake_expired_then_fail", "turnstiletest/fake_test.go::TestFakeDefaultAndMutuallyExclusiveTransitions"]
 
 [[ability]]
 id = "testing.fake.dummy"
@@ -288,7 +308,7 @@ id = "rule.validate.empty-error-codes"
 upstream = "Rules\\Turnstile::validate() when success is false and errorCodes is empty"
 status = "diverged"
 core = true
-reason = "A verification that did not succeed always fails. When Cloudflare gave no error code, the field gets the unexpected message."
+reason = "A verification that did not succeed always fails. Cloudflare's codes stay on the response, empty when it gave none, and the error then carries unexpected, the message the field gets; PHP reports one failure per error code, so it passes."
 tests = [
   "laravelturnstile/conformance_test.go#validation_fail_empty_error_codes",
   "parse_test.go::TestParseResponseFailuresAndEmptyCodes",

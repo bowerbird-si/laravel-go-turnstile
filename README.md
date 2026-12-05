@@ -63,7 +63,7 @@ func Example() {
 		fmt.Fprintln(w, "Thanks for your message.")
 	})
 	http.HandleFunc("GET /contact", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `<form method="post" action="/contact">`, widget, script, `</form>`)
+		fmt.Fprint(w, `<form method="post" action="/contact">`, widget, script, `<button>Send</button></form>`)
 	})
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
