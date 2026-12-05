@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -128,11 +129,18 @@ func TestSecretAndClientNeverLeakCredentials(t *testing.T) {
 		)
 	}
 
-	// Check encoding/json marshaling of Secret and Client.
-	for _, val := range []any{sec, client} {
-		raw, err := json.Marshal(val)
+	// Check encoding/json marshaling of Secret and Client: the exact redacted
+	// values, not only the absence of the key.
+	for _, tc := range []struct {
+		val  any
+		want string
+	}{{sec, `"[REDACTED]"`}, {client, strconv.Quote(client.String())}} {
+		raw, err := json.Marshal(tc.val)
 		if err != nil {
-			t.Fatalf("json.Marshal(%T): %v", val, err)
+			t.Fatalf("json.Marshal(%T): %v", tc.val, err)
+		}
+		if string(raw) != tc.want {
+			t.Errorf("json.Marshal(%T) = %s, want %s", tc.val, raw, tc.want)
 		}
 		buf.Write(raw)
 		buf.WriteByte('\n')

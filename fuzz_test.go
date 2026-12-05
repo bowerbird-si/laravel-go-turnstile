@@ -181,9 +181,10 @@ func assertAcceptedReply(t *testing.T, body []byte) {
 	if err := json.Unmarshal(reply["success"], &success); err != nil || !success {
 		t.Fatalf("accepted a body whose success is not the boolean true: %s", reply["success"])
 	}
-	if raw, ok := reply["error-codes"]; ok && string(raw) != "null" {
+	if raw, ok := reply["error-codes"]; ok {
+		// Left out is fine; null is not, and neither is any code on a success.
 		var codes []string
-		if err := json.Unmarshal(raw, &codes); err != nil || len(codes) != 0 {
+		if string(raw) == "null" || json.Unmarshal(raw, &codes) != nil || len(codes) != 0 {
 			t.Fatalf("accepted a body with error-codes %s", raw)
 		}
 	}
@@ -231,6 +232,41 @@ func isIdentifier(s string) bool {
 		}
 	}
 	return true
+}
+
+// isDataName reports whether name is data- followed by lowercase letters,
+// digits and hyphens.
+func isDataName(name string) bool {
+	rest, ok := strings.CutPrefix(name, "data-")
+	if !ok || rest == "" {
+		return false
+	}
+	for i := 0; i < len(rest); i++ {
+		b := rest[i]
+		if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+// isAriaName reports whether name is aria- followed by lowercase letters and
+// hyphens, with at least one letter.
+func isAriaName(name string) bool {
+	rest, ok := strings.CutPrefix(name, "aria-")
+	if !ok || rest == "" {
+		return false
+	}
+	letters := false
+	for i := 0; i < len(rest); i++ {
+		b := rest[i]
+		if b >= 'a' && b <= 'z' {
+			letters = true
+		} else if b != '-' {
+			return false
+		}
+	}
+	return letters
 }
 
 // offsetWithinRFC3339 reports whether an RFC 3339 date-time ends with Z, or
@@ -338,8 +374,8 @@ func scanSingleHTMLTag(raw, tag, siteKey string) error {
 		}
 		switch {
 		case fixed[name]:
-		case strings.HasPrefix(name, "data-"):
-		case tag == "div" && strings.HasPrefix(name, "aria-"):
+		case isDataName(name):
+		case tag == "div" && isAriaName(name):
 		default:
 			return fmt.Errorf("attribute %q is not allowed on a %s: %q", name, tag, raw)
 		}
@@ -379,6 +415,10 @@ func TestHTMLFuzzOracle(t *testing.T) {
 	if err := scanSingleHTMLTag(script, "script", ""); err != nil {
 		t.Fatalf("the scanner refuses a well-formed script tag: %v", err)
 	}
+	annotated := strings.Replace(widget, `></div>`, ` aria-label="x" data-theme="dark"></div>`, 1)
+	if err := scanSingleHTMLTag(annotated, "div", "k"); err != nil {
+		t.Fatalf("the scanner refuses an aria and a data attribute: %v", err)
+	}
 	if err := scanSingleHTMLTag(widget, "div", "k"); err != nil {
 		t.Fatalf("the scanner refuses a well-formed widget: %v", err)
 	}
@@ -403,6 +443,10 @@ func TestHTMLFuzzOracle(t *testing.T) {
 		{"widget without its class", "div", with(widget, ` class="cf-turnstile"`, "")},
 		{"script with a valued async", "script", with(script, " async ", ` async="async" `)},
 		{"script without defer", "script", with(script, " defer", "")},
+		{"aria attribute with a digit", "div", with(widget, `></div>`, ` aria-1="x"></div>`)},
+		{"aria attribute without a name", "div", with(widget, `></div>`, ` aria-="x"></div>`)},
+		{"data attribute without a name", "div", with(widget, `></div>`, ` data-="x"></div>`)},
+		{"data attribute with an uppercase letter", "div", with(widget, `></div>`, ` data-A="x"></div>`)},
 		{"text after the element", "div", widget + "x"},
 	} {
 		if err := scanSingleHTMLTag(tc.raw, tc.tag, "k"); err == nil {
