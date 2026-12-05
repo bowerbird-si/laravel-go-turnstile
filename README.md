@@ -141,7 +141,7 @@ Follows [ryangjchandler/laravel-cloudflare-turnstile](https://github.com/ryangjc
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 40 | 21 | 19 | 0 | 146 | 2026-12-05 |
+| full | 40 | 19 | 21 | 0 | 146 | 2026-12-05 |
 
 Every ability is listed in [`parity.toml`](parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -166,21 +166,23 @@ purpose. Each one is a `diverged` row in [`parity.toml`](parity.toml) with a tes
   without the key, unless it installs a verifier of its own.
 - **The token is checked first.** The request is the same form POST with `Accept: application/json`. A
   token that is not 1 to 2048 bytes of printable ASCII, spaces excluded, is refused without a request.
-  Each request also carries an idempotency key, and a `remoteip` when you ask for one.
+  A verification that may retry carries one idempotency key, shared by its attempts; a single attempt
+  sends none unless you pass one. A `remoteip` is sent when you ask for one.
 - **A success reply must be well typed.** `challenge_ts`, `hostname`, `action` and `cdata` must be strings
-  and `metadata` an object. A reply with another type there passes in PHP and fails here with
-  `internal-error`.
+  and `metadata` an object, or null; an empty `challenge_ts` counts as absent. A reply with another type
+  there passes in PHP and fails here with `internal-error`.
 - **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
-  nothing after it, no repeated key, a boolean `success` and an array of string `error-codes`. Any other
-  reply fails with `internal-error`. PHP refuses a `success` that is not `true` as well, but reports a
-  failure without error codes.
+  nothing after it, no repeated key, a boolean `success` and, when `error-codes` is present, an array of
+  strings. Any other reply fails with `internal-error`. PHP refuses a `success` that is not `true` as
+  well, but reports a failure without error codes.
 - **Unavailable means failed.** An HTTP 201 reply, an exhausted 5xx and a connection failure fail with
   `internal-error`, as in PHP. Redirects differ: PHP follows them and trusts the reply at the end; the
   port never follows one. The PHP fixtures have no timeout case, so the port's deadlines are tested on
   their own.
-- **Retries are bounded.** PHP retries every non-200 reply. The port retries only transport errors,
-  timeouts and HTTP 408, 429 and 5xx: three attempts in all, within a connect, a per-attempt and a total
-  deadline (3s, 5s and 10s by default), sharing one idempotency key.
+- **Retries are bounded.** PHP retries the replies it counts as failed, an HTTP 400, a 5xx and a redirect,
+  and accepts an HTTP 201. The port retries only transport errors, timeouts and HTTP 408, 429 and 5xx:
+  three attempts in all, within a connect, a per-attempt and a total deadline (3s, 5s and 10s by
+  default), sharing one idempotency key.
 
 **Responses**
 
@@ -221,13 +223,17 @@ purpose. Each one is a `diverged` row in [`parity.toml`](parity.toml) with a tes
   before the fake is asked.
 - **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome.
 
-**Wiring** does not differ in what it answers, only in how it is set up. The `ClientInterface`, the
-service provider and the facade are `covered` rows, with these differences:
+**Wiring**
 
-- The client is a value you build once and keep, not a binding the container resolves.
-- The package is listed in `laravel.Options.Packages`, not discovered from `vendor`.
-- `Turnstile::fake()` has no call that swaps a binding the application already resolved: install
-  `turnstiletest.New()` through `Config.Verifier` when the application is built.
+- **The client is a value, not a container binding.** `laravelturnstile.Verifier` is the interface. A
+  verifier is passed through `Config.Verifier` when the application is built: no scoped lifecycle
+  resolves it, and nothing swaps it once the application has started.
+- **`Turnstile::fake()` has no call of its own.** A fake is installed through `Config.Verifier` when the
+  application is built; it cannot replace a verifier the application already resolved.
+- **The package is listed, not discovered.** It registers its hooks through `laravel.Options.Packages`;
+  nothing is found from `vendor`.
+
+The first two are `diverged` rows. The service provider's row is `covered`: its hooks do what PHP's do.
 
 [Migrating from PHP](docs/migrating-from-php.md) maps each PHP call to its Go equivalent.
 
@@ -254,7 +260,7 @@ contain the key, the token or Cloudflare's reply. See the
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-52 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
+55 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 ## Contributing

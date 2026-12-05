@@ -30,6 +30,9 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
   a prebuilt client that holds a test key or no key, or without a secret key or a verifier of its own.
 - A failed validation never sends the token back to the browser: `cf-turnstile-response` is kept out of
   the flashed old input, as are the fields in `Config.DontFlashFields`.
+- `TURNSTILE_HOSTNAMES` with an empty entry is a configuration error, not an empty list that accepts
+  any hostname.
+- A `challenge_ts` with an offset beyond ±23:59 is refused.
 - The 146 shared PHP parity fixtures, each replayed by a conformance test that checks the result PHP
   recorded as well as the port's.
 - Fuzz targets for the reply decoder, the token check, `Retry-After` and both renderers, with their

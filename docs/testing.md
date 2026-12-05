@@ -5,7 +5,8 @@ Test forms that have a Turnstile widget without calling Cloudflare, with the `tu
 ## The fake
 
 `turnstiletest.New()` returns a fake verifier that keeps everything in memory and never makes a network
-call. It is safe for concurrent use, so parallel tests can share one.
+call. It is safe for concurrent use, but its outcome is shared: tests that change the outcome need a
+fake of their own.
 
 ```go
 import "github.com/bowerbird-si/laravel-go-turnstile/turnstiletest"

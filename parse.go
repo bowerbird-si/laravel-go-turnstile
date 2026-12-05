@@ -130,6 +130,9 @@ func ParseResponse(status int, body []byte) (Response, error) {
 				if !rfc3339Timestamp.MatchString(s) {
 					return failUnavailable()
 				}
+				if !validTimestampOffset(s) {
+					return failUnavailable()
+				}
 				parsed, err := time.Parse(time.RFC3339Nano, s)
 				if err != nil {
 					return failUnavailable()

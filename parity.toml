@@ -55,8 +55,9 @@ tests = [
 [[ability]]
 id = "client.interface"
 upstream = "Contracts\\ClientInterface replaceable scoped binding"
-status = "covered"
+status = "diverged"
 core = true
+reason = "laravelturnstile.Verifier is the interface. A verifier is passed through Config.Verifier when the application is built: it is not a container binding that a scoped lifecycle resolves or that can be swapped once the application has started."
 tests = [
   "conformance_test.go::TestConformanceClient",
   "conformance_test.go#client_interface_binding",
@@ -84,7 +85,7 @@ id = "client.siteverify.request-format"
 upstream = "Client::siteverify() form POST with Accept: application/json"
 status = "diverged"
 core = true
-reason = "The form POST with Accept: application/json is the same, with two additions: a token that is not 1 to 2048 printable ASCII bytes is refused locally without a request, and an idempotency key, plus an optional remoteip, is sent."
+reason = "The form POST with Accept: application/json is the same, with three additions: a token that is not 1 to 2048 printable ASCII bytes without spaces is refused locally without a request; a verification that may retry carries one idempotency key shared by its attempts; and a remoteip is sent when asked for."
 tests = [
   "conformance_test.go#siteverify_success_minimal",
   "conformance_test.go#siteverify_long_token_2048",
@@ -98,7 +99,7 @@ id = "client.siteverify.success"
 upstream = "Client::siteverify() HTTP 200 with success: true"
 status = "diverged"
 core = true
-reason = "A success reply is trusted only when challenge_ts, hostname, action and cdata are strings and metadata is an object: a reply whose optional fields have other types passes in PHP and fails closed with internal-error here."
+reason = "A success reply is trusted only when challenge_ts, hostname, action and cdata are strings and metadata is an object, each also allowed to be null and an empty challenge_ts counting as absent: a reply whose optional fields have other types passes in PHP and fails closed with internal-error here."
 tests = [
   "conformance_test.go#siteverify_success_minimal",
   "conformance_test.go#siteverify_success_full_metadata",
@@ -140,7 +141,7 @@ id = "client.siteverify.malformed-body"
 upstream = "Client::siteverify() HTTP 200 malformed JSON, oversized body, or non-array error-codes"
 status = "diverged"
 core = true
-reason = "A reply is trusted only when it is one HTTP 200 UTF-8 JSON object of at most 64 KiB with nothing after it, no repeated key, one boolean success and an array of string error-codes. Any other reply fails closed with internal-error."
+reason = "A reply is trusted only when it is one HTTP 200 UTF-8 JSON object of at most 64 KiB with nothing after it, no repeated key, one boolean success and, when error-codes is present, an array of strings. Any other reply fails closed with internal-error."
 tests = [
   "conformance_test.go#siteverify_malformed_json",
   "conformance_test.go#siteverify_duplicate_success_keys_true",
@@ -168,7 +169,7 @@ id = "client.siteverify.retry"
 upstream = "Client::siteverify() Http::retry(3, 100) retry and timeout policy"
 status = "diverged"
 core = true
-reason = "PHP retries every non-200 reply and every transport error, an HTTP 400 included. The port makes three attempts in all within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default), retries only transport errors, timeouts and HTTP 408, 429 and 5xx, and shares one idempotency key between the attempts."
+reason = "PHP retries the replies it counts as failed, an HTTP 400, a 5xx and a redirect, with Http::retry(3, 100), and accepts an HTTP 201. The port makes three attempts in all within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default), retries only transport errors, timeouts and HTTP 408, 429 and 5xx, and shares one idempotency key between the attempts."
 tests = [
   "conformance_test.go#siteverify_http_408_then_200",
   "conformance_test.go#siteverify_http_429_then_200",
@@ -484,8 +485,9 @@ tests = [
 [[ability]]
 id = "facade.turnstile"
 upstream = "Facades\\Turnstile (siteverify, dummy, fake)"
-status = "covered"
+status = "diverged"
 core = false
+reason = "laravelturnstile.Verify(ctx, token) and laravelturnstile.Dummy() answer as the facade's calls do. Turnstile::fake() has no equivalent that swaps a binding the application already resolved: a fake is installed through Config.Verifier when the application is built."
 tests = [
   "laravelturnstile/conformance_test.go::TestConformanceFacade",
   "laravelturnstile/conformance_test.go#facade_siteverify_success",

@@ -119,6 +119,9 @@ http.HandleFunc("POST /contact", func(w http.ResponseWriter, r *http.Request) {
 })
 ```
 
+With Cloudflare's test keys this handler fails every submission: their answer carries no `action` and
+comes from `example.com`. Use the fake to test this flow; see [Testing](testing.md#cloudflares-test-keys).
+
 ## Read the result
 
 `Verify` returns a `Response` and an error. The error is nil if and only if Cloudflare answered HTTP 200

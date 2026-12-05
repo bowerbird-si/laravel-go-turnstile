@@ -10,7 +10,7 @@ Every setting of the Laravel for Go package and of the root client, with its def
 | --- | --- | --- |
 | `TURNSTILE_SITE_KEY` | none | The public site key the widget renders. |
 | `TURNSTILE_SECRET_KEY` | none | The secret key sent to Cloudflare. |
-| `TURNSTILE_HOSTNAMES` | none (any hostname) | Comma-separated hostnames; a successful verification must come from one of them. |
+| `TURNSTILE_HOSTNAMES` | none (any hostname) | Comma-separated hostnames; a successful verification must come from one of them. A blank value counts as unset; a value with an empty entry, such as `a,,b`, is a configuration error. |
 | `TURNSTILE_SEND_REMOTE_IP` | `false` | Send the visitor's IP address with each verification. |
 | `TURNSTILE_LOCALE` | `en` | The language of the messages: `ar` (or a tag such as `ar-EG` or `ar_EG`) for Arabic; any other value gives English. |
 | `TURNSTILE_CONNECT_TIMEOUT` | `3s` | How long connecting to Cloudflare may take. |
@@ -152,9 +152,10 @@ that call, so the wire can carry more requests than attempts.
   one.
 - Redirects are never followed. A reply larger than 64 KiB fails with `internal-error`.
 - Any other status than 200 fails with `internal-error`. So does a reply that is not one well-formed
-  JSON object: a boolean `success`; `error-codes`, when present, an array of strings; and, when present,
-  `challenge_ts` an RFC 3339 timestamp, `hostname`, `action` and `cdata` strings, and `metadata` an
-  object.
+  JSON object: a boolean `success`; `error-codes`, when present, an array of strings; and optional
+  fields that are strings when present (`challenge_ts` an RFC 3339 timestamp with an offset within
+  ±23:59, then `hostname`, `action` and `cdata`), with `metadata` an object. Each optional field may also
+  be `null`; an empty `challenge_ts` counts as absent.
 - A failure keeps Cloudflare's codes, unknown ones included, on the response and on the error. When
   Cloudflare gave none, the response has none and the error carries `unexpected`.
 

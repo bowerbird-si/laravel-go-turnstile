@@ -110,22 +110,24 @@ the result PHP recorded and the port's own.
   does not start without the key, unless it installs a verifier of its own.
 - **The token is checked first.** The request is the same form POST with `Accept: application/json`. A
   token that is not 1 to 2048 bytes of printable ASCII, spaces excluded, is refused without a request;
-  PHP forwards any string. Each request also carries an idempotency key, and a `remoteip` when you ask
-  for one.
+  PHP forwards any string. A verification that may retry carries one idempotency key, shared by its
+  attempts; a single attempt sends none unless you pass one. A `remoteip` is sent when you ask for one.
 - **A success reply must be well typed.** `challenge_ts`, `hostname`, `action` and `cdata` must be strings
-  and `metadata` an object. A reply with another type there passes in PHP and fails here with
-  `internal-error`.
+  and `metadata` an object, or null; an empty `challenge_ts` counts as absent. A reply with another type
+  there passes in PHP and fails here with `internal-error`.
 - **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
-  nothing after it, no repeated key, a boolean `success` and an array of string `error-codes`. Any other
-  reply fails with `internal-error`. PHP reads only `success` and `error-codes`, and casts what it finds;
-  it refuses a `success` that is not `true` as well, but reports a failure without error codes.
+  nothing after it, no repeated key, a boolean `success` and, when `error-codes` is present, an array of
+  strings. Any other reply fails with `internal-error`. PHP reads only `success` and `error-codes`, and
+  casts what it finds; it refuses a `success` that is not `true` as well, but reports a failure without
+  error codes.
 - **Unavailable means failed.** An HTTP 201 reply, an exhausted 5xx and a connection failure fail with
   `internal-error`, as in PHP. Redirects differ: PHP follows them and trusts the reply at the end; the
   port never follows one. The PHP fixtures have no timeout case, so the port's deadlines are tested on
   their own.
-- **Retries are bounded.** PHP retries every non-200 reply, with `Http::retry(3, 100)`. The port retries
-  only transport errors, timeouts and HTTP 408, 429 and 5xx: three attempts in all, within a connect, a
-  per-attempt and a total deadline (3s, 5s and 10s by default), sharing one idempotency key.
+- **Retries are bounded.** With `Http::retry(3, 100)`, PHP retries the replies it counts as failed, an
+  HTTP 400, a 5xx and a redirect, and accepts an HTTP 201. The port retries only transport errors,
+  timeouts and HTTP 408, 429 and 5xx: three attempts in all, within a connect, a per-attempt and a total
+  deadline (3s, 5s and 10s by default), sharing one idempotency key.
 
 **Responses**
 
@@ -170,12 +172,15 @@ the result PHP recorded and the port's own.
 - **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome. In PHP,
   `expired()` sets a flag that `pass()` and `fail()` do not clear.
 
-**Wiring** answers as PHP does and differs in how it is set up. These three are `covered` rows:
+**Wiring.** Two of these are `diverged` rows. The service provider's row is `covered`, because its hooks
+do what PHP's do:
 
-- `Contracts\ClientInterface` is `laravelturnstile.Verifier`, a value passed through `Config.Verifier`
-  when the application is built, not a scoped binding replaced while it runs.
+- **The client is a value, not a container binding.** `Contracts\ClientInterface` is
+  `laravelturnstile.Verifier`, passed through `Config.Verifier` when the application is built. No scoped
+  lifecycle resolves it, and nothing swaps it once the application has started.
+- **`Turnstile::fake()` has no call of its own.** `Facades\Turnstile` is
+  `laravelturnstile.Verify(ctx, token)` and `laravelturnstile.Dummy()`. A fake is installed through
+  `Config.Verifier` when the application is built; it cannot replace a verifier the application already
+  resolved.
 - The service provider is `laravelturnstile.New()` in `laravel.Options.Packages`; nothing is discovered
   from `vendor`.
-- `Facades\Turnstile` is `laravelturnstile.Verify(ctx, token)` and `laravelturnstile.Dummy()`.
-  `Turnstile::fake()` has no call that swaps a binding the application already resolved: install
-  `turnstiletest.New()` through `Config.Verifier` when the application is built.

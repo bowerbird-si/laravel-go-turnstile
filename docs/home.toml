@@ -8,7 +8,7 @@ text = "Every reply that is not a well-formed HTTP 200 JSON object fails with `i
 
 [[feature]]
 title = "Bounded requests"
-text = "A connect, a per-attempt and a total deadline (3s, 5s and 10s by default). HTTP 408, 429 and 5xx are retried, and so are transport errors and timeouts, with one idempotency key per verification."
+text = "A connect, a per-attempt and a total deadline (3s, 5s and 10s by default). HTTP 408, 429 and 5xx are retried, and so are transport errors and timeouts. The retries of one verification share an idempotency key."
 
 [[feature]]
 title = "An implicit validation rule"

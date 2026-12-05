@@ -18,15 +18,19 @@ verification paired with application rate limiting.
 
 - **Fail-closed verification.** `Client.Verify` returns `err == nil` if and only if Cloudflare answers
   HTTP 200 with a valid UTF-8, single top-level JSON object within 64 KiB, exact lowercase `"success": true`,
-  no duplicate keys (including escaped or nested names), no error codes, no trailing tokens, typed
-  optional fields (`challenge_ts` a strict RFC 3339 string, `hostname`, `action` and `cdata` strings,
-  `metadata` an object), and every configured expectation matches (`parse_test.go`, `client_test.go`).
+  no duplicate keys (including escaped or nested names), no error codes (`error-codes` may be left out;
+  when present it must be an array of strings), no trailing tokens, typed optional fields (`challenge_ts`
+  a strict RFC 3339 string with an offset within ±23:59, `hostname`, `action` and `cdata` strings, and
+  `metadata` an object; each may be `null`, and an empty `challenge_ts` counts as absent), and every
+  configured expectation matches (`parse_test.go`, `client_test.go`).
   Whenever `err != nil`, the returned `Response.Success()` is `false` and the error's codes are
   non-empty. A failure keeps Cloudflare's codes on the response and on the error, or `[Unexpected]` on
   the error alone when Cloudflare gave none. A nil or zero `*Client` fails closed with `ErrMissingSecret`
   (`[MissingInputSecret]`).
-- **Bounded HTTP and safe retries.** Outgoing `siteverify` calls own a cloned transport with an explicit
-  connect timeout (`3s` default), drop any cookie jar, and forbid redirects (`http.ErrUseLastResponse`).
+- **Bounded HTTP and safe retries.** The client the package builds gives its `siteverify` calls a
+  transport of its own with an explicit connect timeout (`3s` default); with `WithHTTPClient` the
+  supplied transport is shared as it is, its dial settings and connect timeout included. Either way a
+  call drops any cookie jar and forbids redirects (`http.ErrUseLastResponse`).
   Every call enforces a per-attempt timeout (`5s` default) covering both headers and full body reads, an
   outer monotonic total deadline (`10s` default) covering all attempts and waits, and a hard `64 KiB`
   limit (`io.LimitReader`) on response bodies. Status codes are classified before reading error bodies,
@@ -82,9 +86,9 @@ Native Go fuzz targets in `fuzz_test.go` exercise:
 
 - `FuzzParseResponse`: a reply the port accepts is one JSON object with nothing after it, seen again
   with `encoding/json`: a boolean `success` that is true, no error codes, strings for `challenge_ts`
-  (RFC 3339 when set), `hostname`, `action` and `cdata`, and an object for `metadata`. Every rejection
-  leaves `Response.Success()` false with non-empty codes. The duplicate-key rule has no independent
-  oracle; `parse_test.go` covers it with fixed inputs.
+  (RFC 3339 when set, with an offset within ±23:59), `hostname`, `action` and `cdata`, and an object for
+  `metadata`. Every rejection leaves `Response.Success()` false with non-empty codes. The duplicate-key
+  rule has no independent oracle; `parse_test.go` covers it with fixed inputs.
 - `FuzzValidateToken`: a token is accepted exactly when it is 1 to 2048 bytes of printable ASCII
   without spaces.
 - `FuzzParseRetryAfter`: accepted delta-seconds are checked against `math/big`, and a clean
@@ -93,7 +97,8 @@ Native Go fuzz targets in `fuzz_test.go` exercise:
 - `FuzzWidget` and `FuzzScript`: rendered markup is checked against a scanner written for the test:
   one element, unique lowercase names, quoted and escaped values, no `on*`, nothing outside each
   element's allowlist, an identifier `id`, the fixed script origin with bare `async` and `defer`, and
-  the widget's site key and class.
+  the widget's site key and class. `TestHTMLFuzzOracle` feeds that scanner the markup it must refuse,
+  which the renderers cannot produce and the fuzz targets never come across.
 
 Before release: `scripts/kit ci` passes (including `-race`, `staticcheck`, `govulncheck`, and minimum Go
 `1.27.0`), timed `go test -fuzz` runs pass with corpora committed under `testdata/fuzz/`, and an
