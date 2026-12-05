@@ -372,6 +372,25 @@ func TestSendRemoteIP(t *testing.T) {
 	if calls = fake.Calls(); calls[len(calls)-1].Params.RemoteIP != "" {
 		t.Fatalf("remoteip = %q, want none", calls[len(calls)-1].Params.RemoteIP)
 	}
+
+	// A derived address is normalised before it is judged, as the client
+	// normalises it: a zone does not make the unspecified address usable, and
+	// neither does the unspecified address behind IPv4-mapped IPv6.
+	fake = turnstiletest.New()
+	client = newApp(t, appOptions{pkg: withFake(fake, func(cfg *laravelturnstile.Config) {
+		cfg.SendRemoteIP = true
+	})})
+	for _, ip := range []string{"::%eth0", "::ffff:0.0.0.0", "0.0.0.0", "::"} {
+		client.WithIP(ip).PostJSON("/api/contact", jsonForm(turnstiletest.DummyToken)).AssertOK()
+	}
+	if calls = fake.Calls(); len(calls) != 4 {
+		t.Fatalf("calls = %d, want 4", len(calls))
+	}
+	for i, call := range calls {
+		if call.Params.RemoteIP != "" {
+			t.Errorf("call %d: remoteip = %q, want none", i, call.Params.RemoteIP)
+		}
+	}
 }
 
 func TestExpectations(t *testing.T) {

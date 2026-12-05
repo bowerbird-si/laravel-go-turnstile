@@ -212,9 +212,13 @@ func submittedToken(field validation.Field) (string, turnstile.ErrorCode) {
 	return token, ""
 }
 
+// isUsableIP reports whether ip can be sent as remoteip. It is normalised the
+// way turnstile.RemoteIP normalises it, so an address the rule calls usable is
+// one the client accepts: an IPv4-mapped IPv6 address is an IPv4 address, and
+// a zone does not make the unspecified address specified.
 func isUsableIP(ip string) bool {
 	addr, err := netip.ParseAddr(ip)
-	return err == nil && addr.IsValid() && !addr.IsUnspecified()
+	return err == nil && !addr.Unmap().WithZone("").IsUnspecified()
 }
 
 // codeNames lists the configuration error codes in codes, as text.
