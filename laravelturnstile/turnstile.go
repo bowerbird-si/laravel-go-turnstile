@@ -109,7 +109,12 @@ func (c *Config) readFrom(env *config.Env) {
 	if secret, ok := env.Lookup("TURNSTILE_SECRET_KEY"); ok {
 		c.SecretKey = turnstile.NewSecret(secret)
 	}
-	c.Hostnames = env.List("TURNSTILE_HOSTNAMES")
+	// Not env.List: it drops empty entries, so a value made only of commas and
+	// spaces would become an empty list and switch the hostname check off. A
+	// list that is set keeps its empty entries, and newService rejects them.
+	if raw, ok := env.Lookup("TURNSTILE_HOSTNAMES"); ok && strings.TrimSpace(raw) != "" {
+		c.Hostnames = strings.Split(raw, ",")
+	}
 	c.SendRemoteIP = env.Bool("TURNSTILE_SEND_REMOTE_IP", c.SendRemoteIP)
 	if c.Messages == nil {
 		c.Messages = turnstile.MessagesForLocale(env.String("TURNSTILE_LOCALE", "en"))
