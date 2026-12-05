@@ -78,8 +78,8 @@ if err != nil {
 }
 ```
 
-`New` fails with `turnstile.ErrMissingSecret` when the key is empty or not printable ASCII. `Secret`
-keeps the key out of `fmt`, `log/slog` and JSON output: it always prints `[REDACTED]`.
+`New` fails with `turnstile.ErrMissingSecret` when the key is empty or not printable ASCII without
+spaces. `Secret` keeps the key out of `fmt`, `log/slog` and JSON output: it always prints `[REDACTED]`.
 
 Render the widget and the script tag for the page:
 

@@ -72,7 +72,8 @@ client.From("/contact").Post("/contact", url.Values{
 The site key is only needed when the page renders `turnstileWidget`.
 
 **A production application refuses the fake.** When `APP_ENV` is `production`, an application with a
-`turnstiletest.Fake` as its verifier does not start.
+`turnstiletest.Fake` as its verifier does not start. Nor does it start with a `*turnstile.Client` that was
+built with a test secret key or without a key.
 
 ## Without Laravel
 
@@ -126,3 +127,7 @@ keys make the widget produce the dummy token `XXXX.DUMMY.TOKEN.XXXX`.
 These keys are for tests only. **A production application refuses them**: with any of them in
 `TURNSTILE_SITE_KEY` or `TURNSTILE_SECRET_KEY` and `APP_ENV` set to `production`, it does not start.
 `turnstile.IsTestSiteKey` and `turnstile.IsTestSecretKey` tell whether a key is one of them.
+
+With the always-passing secret key, Cloudflare answers a success without an `action` and without a
+`cdata`, and with `example.com` as the hostname. A verifier that expects an action, a cdata or another
+hostname rejects that answer, so use the fake for tests that need them.

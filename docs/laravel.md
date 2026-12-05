@@ -81,8 +81,8 @@ The rule then checks the value before any request:
 
 - a value that is not a string fails with the `invalid-input-response` message (`null` counts as
   missing);
-- a token that is longer than 2048 bytes, or holds a byte outside printable ASCII, fails with the
-  `invalid-input-response` message.
+- a token that is longer than 2048 bytes, or holds a space or a byte outside printable ASCII, fails
+  with the `invalid-input-response` message.
 
 Laravel for Go still skips the rule for a field under an omitted `validation.Sometimes`, under a nil
 optional parent, or behind a wildcard without matches.
@@ -119,8 +119,9 @@ rule.Field(&f.Turnstile, laravelturnstile.Rule().
 The visitor's IP address is the one Laravel for Go resolved through its trusted proxies. When it is
 missing or not a usable address, none is sent.
 
-The rule checks the action, cdata and hostname again after any verifier answers, so a custom verifier
-that ignores its options cannot skip them.
+The rule checks its options before it calls any verifier, and checks the action, cdata and hostname
+again after the verifier answers, so a custom verifier cannot skip them. `laravelturnstile.Verify` does
+neither: see [Verify in code](#verify-in-code).
 
 ### Key problems are logged
 
@@ -153,7 +154,8 @@ The package adds three template functions:
 
 Attributes come as name and value pairs. An odd number of arguments is an error. The widget accepts `id`,
 `class`, `dir`, `lang`, `title`, `role`, `tabindex`, `aria-*` and `data-*`; the script tag accepts `nonce`,
-`crossorigin`, `integrity`, `referrerpolicy`, `id` and `data-*`. [Configuration](configuration.md#the-widget-and-the-script-tag)
+`crossorigin`, `integrity`, `referrerpolicy`, `id` and `data-*`, and its `id` must be a JavaScript
+identifier. [Configuration](configuration.md#the-widget-and-the-script-tag)
 has the exact rules. A refused attribute, or a widget without a site key, is a template error, so the
 page fails to render.
 
@@ -207,8 +209,9 @@ if err != nil {
 log.Println(resp.Hostname())
 ```
 
-`Verify` does not apply `TURNSTILE_HOSTNAMES` itself; the client that calls Cloudflare does, so a custom
-verifier must check hostnames on its own. `From` and the functions that use it panic when the context
+`Verify` passes its options to the verifier and returns its answer as it is: it does not check the claims
+again, and does not apply `TURNSTILE_HOSTNAMES` itself. The client that calls Cloudflare does both, so a
+custom verifier must check them on its own. `From` and the functions that use it panic when the context
 carries no application that installed the package: that is a setup mistake.
 
 ## No Livewire

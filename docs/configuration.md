@@ -42,8 +42,8 @@ laravelturnstile.New(func(cfg *laravelturnstile.Config) {
 | Field | Environment | What |
 | --- | --- | --- |
 | `SiteKey` | `TURNSTILE_SITE_KEY` | The public site key. |
-| `SecretKey` | `TURNSTILE_SECRET_KEY` | The secret key. |
-| `Hostnames` | `TURNSTILE_HOSTNAMES` | Allowed response hostnames, ASCII case-insensitive. Each entry is trimmed and must be printable ASCII. |
+| `SecretKey` | `TURNSTILE_SECRET_KEY` | The secret key, a `turnstile.Secret` that prints and encodes as `[REDACTED]`. Build it with `turnstile.NewSecret`. |
+| `Hostnames` | `TURNSTILE_HOSTNAMES` | Allowed response hostnames, matched ASCII case-insensitively. Each entry is trimmed and must then be printable ASCII and not empty. |
 | `SendRemoteIP` | `TURNSTILE_SEND_REMOTE_IP` | Send the visitor's IP address, as Laravel for Go resolved it through its trusted proxies. |
 | `Messages` | `TURNSTILE_LOCALE` | The validation messages. See [Messages](#messages). |
 | `ConnectTimeout` | `TURNSTILE_CONNECT_TIMEOUT` | See the table above. |
@@ -51,12 +51,13 @@ laravelturnstile.New(func(cfg *laravelturnstile.Config) {
 | `TotalTimeout` | `TURNSTILE_TOTAL_TIMEOUT` | See the table above. |
 | `Attempts` | `TURNSTILE_ATTEMPTS` | See the table above. |
 | `DontFlashFields` | code only | Further input paths that hold tokens, such as `contact.cf-turnstile-response`, kept out of flashed old input. `cf-turnstile-response` is always kept out. |
-| `Verifier` | code only | Replaces the client that calls Cloudflare: a test fake or a verifier of your own. The keys are then not required. |
+| `Verifier` | code only | Replaces the client that calls Cloudflare: a test fake, a verifier of your own, or a `*turnstile.Client` you built yourself. The keys are then not required. Production has rules for what it accepts; see [What production requires](#what-production-requires). |
 | `Endpoint` | code only | Replaces Cloudflare's siteverify URL. It must be an `https` URL with a host and no user info or fragment. |
 | `HTTPClient` | code only | The `*http.Client` for siteverify requests. Tests pass the client of an `httptest.NewTLSServer` together with `Endpoint`. |
 | `APIOnly` | code only | The application renders no widget and validates tokens issued elsewhere, so `SiteKey` is not required. |
 
-`Config` prints with the secret key redacted.
+`Config` prints and encodes with the secret key redacted, also when it is a field of one of your structs.
+A `Config` with an `HTTPClient` cannot be JSON-encoded at all.
 
 `Endpoint`, `HTTPClient`, the timeouts and the attempts apply only when the package builds the client:
 not when `Verifier` is set, and not when the secret key is missing outside production.
@@ -68,6 +69,8 @@ When `APP_ENV` is `production`, the application does not start when:
 - `TURNSTILE_SECRET_KEY` is missing and no `Config.Verifier` is set;
 - `TURNSTILE_SITE_KEY` is missing and `Config.APIOnly` is false;
 - either key is one of Cloudflare's [test keys](testing.md#cloudflares-test-keys);
+- `Config.Verifier` is a `*turnstile.Client` built with one of Cloudflare's test secret keys, or without
+  a key;
 - `Config.Verifier` is a `turnstiletest.Fake`.
 
 Outside production, an application without a secret key starts, and every verification fails with
@@ -127,25 +130,33 @@ each return a fresh copy. `Rule().Messages(messages)` replaces the messages for 
 | `WithHostnames(hosts...)` | none (any hostname) | Each entry is trimmed and must be non-empty printable ASCII. Matched ASCII case-insensitively. |
 
 `WithHTTPClient` copies the client you pass: the copy drops its cookie jar, never follows a redirect and
-clears `Timeout`, because the package sets deadlines on each request. The transport stays shared and must
-honour context cancellation. `WithConnectTimeout` applies to the package's own transport; with
-`WithHTTPClient`, your transport's dial settings apply.
+clears `Timeout`, because the package sets deadlines on each request. The transport stays shared, with
+its proxy and dial settings, and must honour context cancellation. `WithConnectTimeout` applies to the
+package's own transport; with `WithHTTPClient`, your transport's dial settings apply.
+
+One attempt is one call to the client's `Do`. An HTTP/2 transport can retry a request on its own inside
+that call, so the wire can carry more requests than attempts.
 
 ### How a verification runs
 
-- The token is checked first: it must be 1 to 2048 bytes of printable ASCII. Otherwise `Verify` fails
-  with `missing-input-response` (empty) or `invalid-input-response`, without a request. The token is never
-  trimmed.
+- The token is checked first: it must be 1 to 2048 bytes of ASCII from `!` to `~`, so without spaces.
+  Otherwise `Verify` fails with `missing-input-response` (empty) or `invalid-input-response`, without a
+  request. The token is never trimmed.
 - The request is a form POST with `Accept: application/json`, carrying the secret and the token, plus the
   idempotency key and `remoteip` when there is one.
-- Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried. Certificate errors and your own
-  cancellation are not. Between attempts the client waits the retry delay, or longer when Cloudflare sends
-  `Retry-After`, as long as the total deadline allows.
+- HTTP 408, 429 and 5xx are retried, and so are transport errors and timeouts, except certificate errors
+  and your own cancellation. Between attempts the client waits the retry delay, or longer when Cloudflare
+  sends `Retry-After`, as long as the total deadline allows.
 - When more than one attempt is allowed and you pass no key, `Verify` generates one random UUIDv4
-  idempotency key per call, and its retries reuse it.
+  idempotency key per call, and its retries reuse it. With one attempt it sends no key unless you pass
+  one.
 - Redirects are never followed. A reply larger than 64 KiB fails with `internal-error`.
-- Any other status than 200, or a reply that is not one well-formed JSON object with a boolean `success`
-  and an array of string `error-codes`, fails with `internal-error`.
+- Any other status than 200 fails with `internal-error`. So does a reply that is not one well-formed
+  JSON object: a boolean `success`; `error-codes`, when present, an array of strings; and, when present,
+  `challenge_ts` an RFC 3339 timestamp, `hostname`, `action` and `cdata` strings, and `metadata` an
+  object.
+- A failure keeps Cloudflare's codes, unknown ones included, on the response and on the error. When
+  Cloudflare gave none, the response has none and the error carries `unexpected`.
 
 ## Per-call options
 
@@ -154,10 +165,10 @@ honour context cancellation. `WithConnectTimeout` applies to the package's own t
 | Option | What | When invalid |
 | --- | --- | --- |
 | `RemoteIP(ip)` | Sends the visitor's address as `remoteip`. Off by default; `""` sends none. An IPv4-mapped IPv6 address is sent as IPv4, and a zone is dropped. | Not an IP address, or an unspecified one (`0.0.0.0`, `::`): `ErrInvalidRemoteIP`, code `bad-request`. |
-| `IdempotencyKey(key)` | Uses your key instead of a generated one: 1 to 36 printable ASCII bytes, such as a UUID. | `ErrInvalidIdempotencyKey`, code `bad-request`. |
+| `IdempotencyKey(key)` | Uses your key instead of a generated one: 1 to 36 ASCII bytes from `!` to `~`, such as a UUID. | `ErrInvalidIdempotencyKey`, code `bad-request`. |
 | `ExpectAction(action)` | The response must carry exactly this action. `""` checks nothing. | |
 | `ExpectCData(cdata)` | The response must carry exactly this cdata. `""` checks nothing. | |
-| `ExpectHostnames(hosts...)` | Replaces the client's hostnames for this call. With no hosts, this call checks no hostname. | An empty entry, or one that is not printable ASCII: `ErrInvalidOption`, code `internal-error`. |
+| `ExpectHostnames(hosts...)` | Replaces the client's hostnames for this call, after trimming each entry. With no hosts, this call checks no hostname. | An entry that is empty or not printable ASCII once trimmed: `ErrInvalidOption`, code `internal-error`. |
 
 A failed expectation, or an expected claim that is missing from the response, fails with
 `ErrMismatch` and the code `response-mismatch`. The error names which claim failed, never its value.
@@ -187,7 +198,7 @@ is missing or unspecified.
 
 `turnstile.Script(attrs...)` renders the `<script>` tag for Cloudflare's `api.js`, with `async` and
 `defer`. Allowed attributes: `nonce`, `crossorigin`, `integrity`, `referrerpolicy`, `id` and `data-*`.
-`src`, `async` and `defer` cannot be passed.
+`id` must be a JavaScript identifier, as a widget's must. `src`, `async` and `defer` cannot be passed.
 
 `turnstile.ScriptWithOptions(opts, attrs...)` does the same and adds query parameters to the script URL:
 `ExplicitRender: true` adds `render=explicit`, and `Onload: "name"` adds `onload=name`, where the name

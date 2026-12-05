@@ -98,34 +98,51 @@ The callback attributes take a JavaScript function name. See
 
 ## What behaves differently
 
-These differences are deliberate. Each one is a `diverged` row in `parity.toml` with a test.
+These differences are deliberate. Each one is a `diverged` row in `parity.toml` with a test that checks
+the result PHP recorded and the port's own.
 
 **Verification**
 
 - **The client uses its own secret.** `turnstile.New(secret)` sends the secret it was built with on every
-  call.
+  call. PHP's `Client` stores its constructor argument and sends `config('services.turnstile.secret')`.
 - **A missing secret key makes no request.** Outside production every verification fails with
-  `missing-input-secret`. A production application does not start without the key.
+  `missing-input-secret`; PHP throws a `TypeError` when it resolves the client. A production application
+  does not start without the key, unless it installs a verifier of its own.
 - **The token is checked first.** The request is the same form POST with `Accept: application/json`. A
-  token that is not 1 to 2048 printable ASCII bytes is refused without a request. Each request also
-  carries an idempotency key, and a `remoteip` when you ask for one.
+  token that is not 1 to 2048 bytes of printable ASCII, spaces excluded, is refused without a request;
+  PHP forwards any string. Each request also carries an idempotency key, and a `remoteip` when you ask
+  for one.
+- **A success reply must be well typed.** `challenge_ts`, `hostname`, `action` and `cdata` must be strings
+  and `metadata` an object. A reply with another type there passes in PHP and fails here with
+  `internal-error`.
 - **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
   nothing after it, no repeated key, a boolean `success` and an array of string `error-codes`. Any other
-  reply fails with `internal-error`.
-- **Unavailable means failed.** Every non-200 reply, connection failure and timeout fails with
-  `internal-error`. Redirects are never followed.
-- **Retries are bounded.** Three attempts in all, within a connect, a per-attempt and a total deadline
-  (3s, 5s and 10s by default). Only transport errors, timeouts and HTTP 408, 429 and 5xx are retried, and
-  the attempts share one idempotency key.
+  reply fails with `internal-error`. PHP reads only `success` and `error-codes`, and casts what it finds;
+  it refuses a `success` that is not `true` as well, but reports a failure without error codes.
+- **Unavailable means failed.** An HTTP 201 reply, an exhausted 5xx and a connection failure fail with
+  `internal-error`, as in PHP. Redirects differ: PHP follows them and trusts the reply at the end; the
+  port never follows one. The PHP fixtures have no timeout case, so the port's deadlines are tested on
+  their own.
+- **Retries are bounded.** PHP retries every non-200 reply, with `Http::retry(3, 100)`. The port retries
+  only transport errors, timeouts and HTTP 408, 429 and 5xx: three attempts in all, within a connect, a
+  per-attempt and a total deadline (3s, 5s and 10s by default), sharing one idempotency key.
+
+**Responses**
+
+- **`new SiteverifyResponse(true, $codes)` gives a failure here.** `turnstile.NewResponse(true, codes...)`
+  keeps the codes and reports failure: a response that claims success and carries error codes at once is
+  not trusted.
 
 **Validation rule**
 
-- **A verification that did not succeed always fails.** When Cloudflare gave no error code, the field gets
-  the `unexpected` message.
+- **A verification that did not succeed always fails.** Cloudflare's codes stay on the response, empty
+  when it gave none; the error then carries `unexpected`, the message the field gets. PHP reports one
+  failure per error code, so a failure without codes passes.
 - **The rule is implicit.** A missing or blank token fails with `missing-input-response` and no request,
-  whether or not `rule.Required` is on the field.
-- **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 printable ASCII
-  bytes, fails with a validation message and no request.
+  whether or not `rule.Required` is on the field. PHP's rule skips a value that is not present.
+- **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 bytes of printable
+  ASCII without spaces, fails with a validation message and no request. PHP throws a `TypeError` on `null`
+  and on an array, casts other scalars, and forwards a long string.
 - **Messages come from Go.** Laravel for Go has no translator. The messages are `turnstile.Messages`,
   chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and replaced through `Config.Messages` or
   `Rule().Messages(...)`.
@@ -134,18 +151,31 @@ These differences are deliberate. Each one is a `diverged` row in `parity.toml` 
 
 - **The script tag takes a fixed set of attributes:** `nonce`, `crossorigin`, `integrity`,
   `referrerpolicy`, `id` and `data-*`. The package sets `src`, `async` and `defer`. Values are escaped.
-  Without a `nonce`, the tag carries the render's CSP nonce.
+  Without a `nonce`, the tag carries the render's CSP nonce. PHP renders every attribute it is given.
 - **The widget takes a fixed set of attributes:** `id`, `class`, `dir`, `lang`, `title`, `role`,
-  `tabindex`, `aria-*` and `data-*`. `data-sitekey` always comes from the configuration, and a missing
-  site key is an error.
+  `tabindex`, `aria-*` and `data-*`. `data-sitekey` always comes from the configuration.
+- **A missing site key is an error.** PHP renders `data-sitekey=""`; the port refuses to render the
+  widget, and a production application does not start without a site key unless it renders no widget.
 - **To change the markup**, an application defines a template function with the same name instead of
   publishing a view.
 - **`id` must be a JavaScript identifier** (`^[A-Za-z_][A-Za-z0-9_]*$`; a final newline is refused too),
-  and it is rendered as the element's `id` attribute.
+  and it is rendered as the element's `id` attribute. PHP checks the id with a regex a final newline
+  passes, and leaves it off the `<div>`.
 - **No Livewire.** Laravel for Go has no Livewire runtime, so `wire:model` is refused.
 
 **Testing**
 
 - **A fresh fake passes every well-formed token.** An empty token fails with `missing-input-response`
-  before the fake is asked.
-- **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome.
+  before the fake is asked; PHP's fake passes it.
+- **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome. In PHP,
+  `expired()` sets a flag that `pass()` and `fail()` do not clear.
+
+**Wiring** answers as PHP does and differs in how it is set up. These three are `covered` rows:
+
+- `Contracts\ClientInterface` is `laravelturnstile.Verifier`, a value passed through `Config.Verifier`
+  when the application is built, not a scoped binding replaced while it runs.
+- The service provider is `laravelturnstile.New()` in `laravel.Options.Packages`; nothing is discovered
+  from `vendor`.
+- `Facades\Turnstile` is `laravelturnstile.Verify(ctx, token)` and `laravelturnstile.Dummy()`.
+  `Turnstile::fake()` has no call that swaps a binding the application already resolved: install
+  `turnstiletest.New()` through `Config.Verifier` when the application is built.

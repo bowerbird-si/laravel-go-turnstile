@@ -1,7 +1,7 @@
 # Turnstile threat model
 
-The threat model and security controls are shared with `laravel-rust-turnstile`. This document records
-the Go port's controls, verification tests, and fuzz targets.
+The threat model and security controls are shared with the Rust port of the same PHP package. This
+document records the Go port's controls, the tests that verify them, and its fuzz targets.
 
 ## Trust boundaries
 
@@ -18,33 +18,42 @@ verification paired with application rate limiting.
 
 - **Fail-closed verification.** `Client.Verify` returns `err == nil` if and only if Cloudflare answers
   HTTP 200 with a valid UTF-8, single top-level JSON object within 64 KiB, exact lowercase `"success": true`,
-  no duplicate keys (including escaped or nested names), valid empty `"error-codes"`, no trailing tokens,
-  and every configured expectation matches (`parse_test.go`, `client_test.go`). Whenever `err != nil`, the
-  returned `Response.Success()` is `false` and `VerifyError.Codes()` is non-empty. A nil or zero `*Client`
-  fails closed with `ErrMissingSecret` (`[MissingInputSecret]`). Any `success: false` with empty
-  `error-codes` fails closed with `[Unexpected]`.
+  no duplicate keys (including escaped or nested names), no error codes, no trailing tokens, typed
+  optional fields (`challenge_ts` a strict RFC 3339 string, `hostname`, `action` and `cdata` strings,
+  `metadata` an object), and every configured expectation matches (`parse_test.go`, `client_test.go`).
+  Whenever `err != nil`, the returned `Response.Success()` is `false` and the error's codes are
+  non-empty. A failure keeps Cloudflare's codes on the response and on the error, or `[Unexpected]` on
+  the error alone when Cloudflare gave none. A nil or zero `*Client` fails closed with `ErrMissingSecret`
+  (`[MissingInputSecret]`).
 - **Bounded HTTP and safe retries.** Outgoing `siteverify` calls own a cloned transport with an explicit
   connect timeout (`3s` default), drop any cookie jar, and forbid redirects (`http.ErrUseLastResponse`).
   Every call enforces a per-attempt timeout (`5s` default) covering both headers and full body reads, an
   outer monotonic total deadline (`10s` default) covering all attempts and waits, and a hard `64 KiB`
   limit (`io.LimitReader`) on response bodies. Status codes are classified before reading error bodies,
   and each body is closed and attempt context cancelled before sleeping. Retries (`3` total attempts by
-  default, max `5`) run only on transient transport/body-read errors (excluding permanent TLS/x509 errors
-  and caller cancellation) and HTTP `408`, `429`, or `5xx`, honoring `Retry-After` (with overflow clamping)
-  capped by the remaining total budget, and reusing a single `crypto/rand` UUIDv4 `idempotency_key` across
-  attempts (`client_test.go`). `WithEndpoint` enforces `https://` with no userinfo or fragment (tests use
-  `httptest.NewTLSServer`).
+  default, max `5`) run on HTTP `408`, `429` and `5xx` and on transport or body-read errors, except the
+  permanent ones the classifier names: certificate errors, `http.ErrUseLastResponse` and the caller's
+  cancellation. It excludes those known errors; it does not identify every transient one. `Retry-After`
+  is honoured with overflow clamping, capped by the remaining total budget, and one `crypto/rand` UUIDv4
+  `idempotency_key` is reused across attempts (`client_test.go`). One attempt is one call to
+  `http.Client.Do`: an HTTP/2 transport may retry a request on its own inside that call. `WithEndpoint`
+  enforces `https://` with no userinfo or fragment (tests use `httptest.NewTLSServer`).
 - **Secret and token hygiene.** `Secret` stores the key behind an unexported pointer with a zero-size
   incomparable field (`_ [0]func()`) and implements `String`, `GoString`, `Format`, `LogValue`,
-  `MarshalText`, and `MarshalJSON` returning `"[REDACTED]"` — as does `Client` — so neither direct
-  formatting nor enclosing structs can leak the key through `fmt`, `slog`, or `encoding/json`
-  (`secret_test.go`). Returned `*VerifyError` values never wrap raw `*url.Error`, transport errors, body
-  snippets, secrets, tokens, or `cdata`. Tokens are validated locally before any network call (non-empty,
-  at most `2048` bytes, printable ASCII). In Laravel for Go, `cf-turnstile-response` and the fields in
+  `MarshalText`, and `MarshalJSON` returning `"[REDACTED]"`. `Client` does the same, and
+  `laravelturnstile.Config.SecretKey` is a `Secret`, so neither direct formatting nor enclosing structs
+  can leak the key through `fmt`, `slog`, or `encoding/json` (`secret_test.go`,
+  `laravelturnstile/turnstile_test.go`). Returned `*VerifyError` values wrap package sentinels and
+  context errors only: `NewVerifyError` turns any other error into `ErrUnavailable`, so no raw
+  `*url.Error`, transport error, body snippet, secret, token, or `cdata` is reachable through an
+  unwrap chain. Tokens are validated locally before any network call (non-empty, at most `2048` bytes,
+  printable ASCII without spaces). In Laravel for Go, `cf-turnstile-response` and the fields in
   `Config.DontFlashFields` are registered with `web.Errors.DontFlash`, so a token is never flashed back
   into old input. The rule checks the token as the framework hands it over, after its own
   `TrimStrings` middleware, and never trims or rewrites it itself. Production startup
-  (`config.Production`) rejects Cloudflare's documented test keys and `turnstiletest.Fake`.
+  (`config.Production`) rejects Cloudflare's documented test keys, `turnstiletest.Fake`, and a prebuilt
+  `*turnstile.Client` that holds a test key or no key; `Client.KeyState` reports which without exposing
+  the key.
 - **Input bounds and implicit validation.** `laravelturnstile.ValidationRule` returns `Implicit() == true`
   so the check still runs when `rule.Required` is left out (noting that `go.laravel.com`'s omitted
   `validation.Sometimes`, nil optional parent structs, and empty wildcards still skip implicit rules).
@@ -54,28 +63,37 @@ verification paired with application rate limiting.
   identifiers stripped; an address that does not parse or is unspecified fails closed.
   Derived request IPs come strictly from `r.IP()` (Laravel's trusted-proxy resolution, never raw
   `X-Forwarded-For`) and are omitted when absent or unspecified. `CheckExpectations`
-  runs both in `Client.Verify` and in `laravelturnstile` after any custom `Verifier`, requiring presence
-  and exact match for `action` and `cdata` (redacted from errors) and ASCII case-insensitive match for
-  `hostname`.
+  runs in `Client.Verify` and again in the `laravelturnstile` rule after any custom `Verifier`,
+  requiring presence and exact match for `action` and `cdata` (redacted from errors) and an ASCII
+  case-insensitive match for `hostname`, on both operands; configured hostnames are trimmed and must be
+  printable ASCII. The rule resolves its options (`Prepare`) before it calls any verifier, so an
+  invalid one fails the field whatever the verifier does with it. `laravelturnstile.Verify` returns the
+  verifier's answer as it is: a custom verifier is the application's trust boundary.
 - **XSS-safe HTML rendering.** `Widget`, `Script`, and `ScriptWithOptions` enforce strict ASCII attribute
   name validation before lowercasing, per-element allowlists (rejecting `on*`, `style`, `src`, `href`,
   `wire:*`, case-insensitive duplicates, and reserved overrides), strict `^[A-Za-z_][A-Za-z0-9_]*$`
-  validation (rejecting trailing newlines) for callback, `id` and `onload` names, and
-  `html.EscapeString` on all
-  values (`html_test.go`). `turnstileScripts` inherits `vite.CSPNonce(ctx)` lazily at render time.
-  Livewire inline `<script>` generation is omitted in v0.1.
+  validation (rejecting trailing newlines) for callback names, a widget's or a script's `id`, and `onload`
+  names, and `html.EscapeString` on all values (`html_test.go`). `turnstileScripts` inherits
+  `vite.CSPNonce(ctx)` lazily at render time. Livewire inline `<script>` generation is omitted in v0.1.
 
 ## Fuzzing and release evidence
 
 Native Go fuzz targets in `fuzz_test.go` exercise:
 
-- `FuzzParseResponse`: verifies strict RFC 7493 JSON decoding, duplicate-key rejection, 64 KiB bounds,
-  exact lowercase boolean `success`, and fail-closed invariants.
-- `FuzzValidateToken`: verifies token length, UTF-8, and printable ASCII bounds.
-- `FuzzParseRetryAfter`: verifies integer delta-seconds overflow handling and HTTP-date parsing against
-  an injected clock.
-- `FuzzWidget` and `FuzzScript`: verify rendered markup against an independent HTML tag/attribute scanner
-  confirming balanced tags, no unescaped delimiters, and no duplicate or disallowed attributes.
+- `FuzzParseResponse`: a reply the port accepts is one JSON object with nothing after it, seen again
+  with `encoding/json`: a boolean `success` that is true, no error codes, strings for `challenge_ts`
+  (RFC 3339 when set), `hostname`, `action` and `cdata`, and an object for `metadata`. Every rejection
+  leaves `Response.Success()` false with non-empty codes. The duplicate-key rule has no independent
+  oracle; `parse_test.go` covers it with fixed inputs.
+- `FuzzValidateToken`: a token is accepted exactly when it is 1 to 2048 bytes of printable ASCII
+  without spaces.
+- `FuzzParseRetryAfter`: accepted delta-seconds are checked against `math/big`, and a clean
+  delta-seconds value or HTTP-date is never rejected. It shares digit classification and HTTP-date
+  parsing with the code.
+- `FuzzWidget` and `FuzzScript`: rendered markup is checked against a scanner written for the test:
+  one element, unique lowercase names, quoted and escaped values, no `on*`, nothing outside each
+  element's allowlist, an identifier `id`, the fixed script origin with bare `async` and `defer`, and
+  the widget's site key and class.
 
 Before release: `scripts/kit ci` passes (including `-race`, `staticcheck`, `govulncheck`, and minimum Go
 `1.27.0`), timed `go test -fuzz` runs pass with corpora committed under `testdata/fuzz/`, and an
