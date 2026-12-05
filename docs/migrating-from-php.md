@@ -125,9 +125,10 @@ the result PHP recorded and the port's own.
   port never follows one. The PHP fixtures have no timeout case, so the port's deadlines are tested on
   their own.
 - **Retries are bounded.** With `Http::retry(3, 100)`, PHP retries the replies it counts as failed, an
-  HTTP 400, a 5xx and a redirect, and accepts an HTTP 201. The port retries only transport errors,
-  timeouts and HTTP 408, 429 and 5xx: three attempts in all, within a connect, a per-attempt and a total
-  deadline (3s, 5s and 10s by default), sharing one idempotency key.
+  HTTP 400, a 5xx and a redirect; on an HTTP 201 reply it makes one request and returns a failed
+  verification with `internal-error`. The port retries only transport errors, timeouts and HTTP 408, 429
+  and 5xx: three attempts in all, within a connect, a per-attempt and a total deadline (3s, 5s and 10s
+  by default), sharing one idempotency key.
 
 **Responses**
 

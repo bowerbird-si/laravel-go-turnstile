@@ -3,8 +3,8 @@ package turnstile
 import (
 	"context"
 	"errors"
-	"net/http"
 	"io"
+	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"

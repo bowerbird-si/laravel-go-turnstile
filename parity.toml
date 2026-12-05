@@ -169,7 +169,7 @@ id = "client.siteverify.retry"
 upstream = "Client::siteverify() Http::retry(3, 100) retry and timeout policy"
 status = "diverged"
 core = true
-reason = "PHP retries the replies it counts as failed, an HTTP 400, a 5xx and a redirect, with Http::retry(3, 100), and accepts an HTTP 201. The port makes three attempts in all within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default), retries only transport errors, timeouts and HTTP 408, 429 and 5xx, and shares one idempotency key between the attempts."
+reason = "PHP retries the replies it counts as failed, an HTTP 400, a 5xx and a redirect, with Http::retry(3, 100); on an HTTP 201 reply it makes one request and returns a failed verification with internal-error. The port makes three attempts in all within a connect, a per-attempt and a total deadline (3s, 5s and 10s by default), retries only transport errors, timeouts and HTTP 408, 429 and 5xx, and shares one idempotency key between the attempts."
 tests = [
   "conformance_test.go#siteverify_http_408_then_200",
   "conformance_test.go#siteverify_http_429_then_200",
