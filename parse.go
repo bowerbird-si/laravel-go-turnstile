@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -14,6 +16,23 @@ import (
 // an optional fraction of digits behind a dot, and Z or an hour and minute
 // offset.
 var rfc3339Timestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$`)
+
+// validTimestampOffset reports whether s ends with Z, or with an offset whose
+// hour is at most 23 and whose minute at most 59, as RFC 3339 requires. Go's
+// parser accepts wider offsets.
+func validTimestampOffset(s string) bool {
+	if strings.HasSuffix(s, "Z") {
+		return true
+	}
+	// rfc3339Timestamp has checked the shape: two digits, a colon, two digits.
+	offset := s[len(s)-6:]
+	hour, err := strconv.Atoi(offset[1:3])
+	if err != nil || hour > 23 {
+		return false
+	}
+	minute, err := strconv.Atoi(offset[4:6])
+	return err == nil && minute <= 59
+}
 
 // ParseResponse strictly decodes a Cloudflare Turnstile siteverify HTTP response.
 //

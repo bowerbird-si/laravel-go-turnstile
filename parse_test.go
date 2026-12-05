@@ -153,6 +153,10 @@ func TestParseResponseStrictRejections(t *testing.T) {
 		{"space instead of T in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28 15:14:00Z"}`)},
 		{"offset without colon in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00+0200"}`)},
 		{"newline at end of challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00Z\n"}`)},
+		{"24-hour offset in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00+24:00"}`)},
+		{"60-minute offset in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00+00:60"}`)},
+		{"negative 24-hour offset in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00-24:00"}`)},
+		{"negative 60-minute offset in challenge_ts", http.StatusOK, []byte(`{"success":true,"challenge_ts":"2022-02-28T15:14:00-00:60"}`)},
 	}
 
 	for _, tc := range cases {
@@ -169,6 +173,34 @@ func TestParseResponseStrictRejections(t *testing.T) {
 				t.Errorf("Codes = %v, want [internal-error]", turnstile.Codes(err))
 			}
 		})
+	}
+}
+
+// TestParseResponseOptionalFields checks the spellings ParseResponse accepts
+// for the optional fields: each as null, challenge_ts also as an empty
+// string, error-codes left out, and the widest offsets RFC 3339 allows.
+func TestParseResponseOptionalFields(t *testing.T) {
+	t.Parallel()
+
+	for _, ts := range []string{"2022-02-28T15:14:00+23:59", "2022-02-28T15:14:00-00:00", "2022-02-28T15:14:00.5Z"} {
+		resp, err := turnstile.ParseResponse(http.StatusOK, []byte(`{"success":true,"challenge_ts":"`+ts+`"}`))
+		if err != nil || !resp.Success() || resp.ChallengeTS().IsZero() {
+			t.Errorf("challenge_ts %q: err = %v, challenge_ts = %v, want it accepted", ts, err, resp.ChallengeTS())
+		}
+	}
+
+	resp, err := turnstile.ParseResponse(http.StatusOK,
+		[]byte(`{"success":true,"challenge_ts":null,"hostname":null,"action":null,"cdata":null,"metadata":null}`))
+	if err != nil || !resp.Success() || !resp.ChallengeTS().IsZero() || resp.Hostname() != "" ||
+		resp.Action() != "" || resp.CData() != "" || resp.Metadata() != nil {
+		t.Fatalf("null optional fields: err = %v, resp = %v", err, resp)
+	}
+	resp, err = turnstile.ParseResponse(http.StatusOK, []byte(`{"success":true,"challenge_ts":""}`))
+	if err != nil || !resp.Success() || !resp.ChallengeTS().IsZero() {
+		t.Fatalf("empty challenge_ts: err = %v, challenge_ts = %v, want it read as absent", err, resp.ChallengeTS())
+	}
+	if _, err := turnstile.ParseResponse(http.StatusOK, []byte(`{"success":true,"error-codes":null}`)); !errors.Is(err, turnstile.ErrUnavailable) {
+		t.Fatalf("error-codes null: err = %v, want ErrUnavailable", err)
 	}
 }
 

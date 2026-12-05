@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"html"
 	"io"
 	"math"
 	"math/big"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -195,7 +197,7 @@ func assertAcceptedReply(t *testing.T, body []byte) {
 			t.Fatalf("accepted a body with %s %s", field, raw)
 		}
 		if field == "challenge_ts" && text != "" {
-			if _, err := time.Parse(time.RFC3339Nano, text); err != nil {
+			if _, err := time.Parse(time.RFC3339Nano, text); err != nil || !offsetWithinRFC3339(text) {
 				t.Fatalf("accepted a body with challenge_ts %s", raw)
 			}
 		}
@@ -231,17 +233,38 @@ func isIdentifier(s string) bool {
 	return true
 }
 
-// verifySingleHTMLTag is an independent scanner for the one element a
-// renderer emits. It checks the tag envelope, the quoting and escaping of
-// every value, that names are unique and lowercase, that nothing outside the
-// allowlist is rendered, and what each element fixes: the script origin with
-// bare async and defer attributes, or the site key and the cf-turnstile class.
-func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
-	t.Helper()
+// offsetWithinRFC3339 reports whether an RFC 3339 date-time ends with Z, or
+// with an offset of at most 23 hours and 59 minutes.
+func offsetWithinRFC3339(s string) bool {
+	if strings.HasSuffix(s, "Z") {
+		return true
+	}
+	if len(s) < 6 {
+		return false
+	}
+	offset := s[len(s)-6:]
+	if (offset[0] != '+' && offset[0] != '-') || offset[3] != ':' {
+		return false
+	}
+	hour, err := strconv.Atoi(offset[1:3])
+	if err != nil || hour > 23 {
+		return false
+	}
+	minute, err := strconv.Atoi(offset[4:6])
+	return err == nil && minute <= 59
+}
+
+// scanSingleHTMLTag is an independent scanner for the one element a renderer
+// emits. It checks the tag envelope, the quoting and escaping of every value,
+// that names are unique and lowercase, that only a script's async and defer
+// come without a value, that nothing outside the allowlist is rendered, and
+// what each element fixes: the script origin, or the site key and the
+// cf-turnstile class.
+func scanSingleHTMLTag(raw, tag, siteKey string) error {
 	openPrefix := "<" + tag + " "
 	closeSuffix := "></" + tag + ">"
 	if !strings.HasPrefix(raw, openPrefix) || !strings.HasSuffix(raw, closeSuffix) {
-		t.Fatalf("unexpected tag envelope: %q", raw)
+		return fmt.Errorf("unexpected tag envelope: %q", raw)
 	}
 	inner := raw[len(openPrefix) : len(raw)-len(closeSuffix)]
 	attrs := map[string]string{}
@@ -258,41 +281,41 @@ func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
 		for i < len(inner) && inner[i] != '=' && inner[i] != ' ' {
 			b := inner[i]
 			if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-') {
-				t.Fatalf("invalid char %q in rendered attr name in %q", b, raw)
+				return fmt.Errorf("invalid char %q in rendered attr name in %q", b, raw)
 			}
 			i++
 		}
 		name := inner[nameStart:i]
 		if name == "" {
-			t.Fatalf("empty attr in %q", raw)
+			return fmt.Errorf("empty attr in %q", raw)
 		}
 		if _, dup := attrs[name]; dup {
-			t.Fatalf("duplicate attr %q in %q", name, raw)
+			return fmt.Errorf("duplicate attr %q in %q", name, raw)
 		}
 		if strings.HasPrefix(name, "on") {
-			t.Fatalf("event handler attr %q in %q", name, raw)
+			return fmt.Errorf("event handler attr %q in %q", name, raw)
 		}
 		if i < len(inner) && inner[i] == '=' {
 			i++
 			if i >= len(inner) || inner[i] != '"' {
-				t.Fatalf("unquoted attr %q in %q", name, raw)
+				return fmt.Errorf("unquoted attr %q in %q", name, raw)
 			}
 			i++
 			valStart := i
 			for i < len(inner) && inner[i] != '"' {
 				if inner[i] == '<' || inner[i] == '>' {
-					t.Fatalf("unescaped %q inside attr %q in %q", inner[i], name, raw)
+					return fmt.Errorf("unescaped %q inside attr %q in %q", inner[i], name, raw)
 				}
 				i++
 			}
 			if i >= len(inner) || inner[i] != '"' {
-				t.Fatalf("unterminated attr %q in %q", name, raw)
+				return fmt.Errorf("unterminated attr %q in %q", name, raw)
 			}
 			value := inner[valStart:i]
 			i++
 			// Every special character is escaped, and nothing else changes.
 			if html.EscapeString(html.UnescapeString(value)) != value {
-				t.Fatalf("attr %q is not escaped the same way twice: %q in %q", name, value, raw)
+				return fmt.Errorf("attr %q is not escaped the same way twice: %q in %q", name, value, raw)
 			}
 			attrs[name] = html.UnescapeString(value)
 		} else {
@@ -306,10 +329,10 @@ func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
 		fixed = map[string]bool{"id": true, "src": true, "nonce": true, "crossorigin": true, "integrity": true, "referrerpolicy": true}
 	}
 	for name, value := range attrs {
+		// Only a script's async and defer are rendered without a value.
 		if bare[name] {
-			// Only a script's async and defer are rendered without a value.
-			if tag != "script" && name != "async" && name != "defer" {
-				t.Fatalf("attribute %q without a value in %q", name, raw)
+			if tag != "script" || (name != "async" && name != "defer") {
+				return fmt.Errorf("attribute %q without a value in %q", name, raw)
 			}
 			continue
 		}
@@ -318,10 +341,10 @@ func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
 		case strings.HasPrefix(name, "data-"):
 		case tag == "div" && strings.HasPrefix(name, "aria-"):
 		default:
-			t.Fatalf("attribute %q is not allowed on a %s: %q", name, tag, raw)
+			return fmt.Errorf("attribute %q is not allowed on a %s: %q", name, tag, raw)
 		}
 		if name == "id" && !isIdentifier(value) {
-			t.Fatalf("id %q is not an identifier in %q", value, raw)
+			return fmt.Errorf("id %q is not an identifier in %q", value, raw)
 		}
 	}
 	const turnstileScript = "https://challenges.cloudflare.com/turnstile/v0/api.js"
@@ -329,9 +352,61 @@ func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
 		src := attrs["src"]
 		if !bare["async"] || !bare["defer"] || bare["src"] ||
 			!strings.HasPrefix(src, turnstileScript) || (len(src) > len(turnstileScript) && src[len(turnstileScript)] != '?') {
-			t.Fatalf("not the Turnstile script with bare async and defer: %q", raw)
+			return fmt.Errorf("not the Turnstile script with bare async and defer: %q", raw)
 		}
 	} else if attrs["data-sitekey"] != siteKey || !strings.Contains(attrs["class"], "cf-turnstile") {
-		t.Fatalf("widget without its site key or its class: %q", raw)
+		return fmt.Errorf("widget without its site key or its class: %q", raw)
+	}
+	return nil
+}
+
+// verifySingleHTMLTag fails the test when scanSingleHTMLTag refuses raw.
+func verifySingleHTMLTag(t *testing.T, raw, tag, siteKey string) {
+	t.Helper()
+	if err := scanSingleHTMLTag(raw, tag, siteKey); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestHTMLFuzzOracle checks the scanner the HTML fuzz targets rely on against
+// markup it must refuse. The renderers cannot produce any of it, so the fuzz
+// targets themselves never come across it.
+func TestHTMLFuzzOracle(t *testing.T) {
+	t.Parallel()
+
+	script := `<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="n"></script>`
+	widget := `<div data-sitekey="k" class="cf-turnstile"></div>`
+	if err := scanSingleHTMLTag(script, "script", ""); err != nil {
+		t.Fatalf("the scanner refuses a well-formed script tag: %v", err)
+	}
+	if err := scanSingleHTMLTag(widget, "div", "k"); err != nil {
+		t.Fatalf("the scanner refuses a well-formed widget: %v", err)
+	}
+
+	with := func(base, old, new string) string { return strings.Replace(base, old, new, 1) }
+	for _, tc := range []struct{ name, tag, raw string }{
+		{"bare title on a script", "script", with(script, ` nonce="n"`, " title")},
+		{"bare defer on a widget", "div", with(widget, ` class="cf-turnstile"`, " defer")},
+		{"event handler", "div", with(widget, `></div>`, ` onclick="x"></div>`)},
+		{"attribute outside the allowlist", "div", with(widget, `></div>`, ` style="x"></div>`)},
+		{"widget attribute on a script", "script", with(script, ` nonce="n"`, ` class="x"`)},
+		{"script attribute on a widget", "div", with(widget, `></div>`, ` crossorigin="a"></div>`)},
+		{"another script origin", "script", with(script, "challenges.cloudflare.com", "evil.example")},
+		{"origin followed by a path", "script", with(script, "api.js", "api.js/evil")},
+		{"origin with a longer host", "script", with(script, "api.js", "api.js.evil")},
+		{"duplicate attribute", "div", with(widget, `></div>`, ` id="a" id="b"></div>`)},
+		{"id that is not an identifier", "div", with(widget, `></div>`, ` id="a b"></div>`)},
+		{"value with a raw quote", "div", with(widget, `></div>`, ` title="a"b"></div>`)},
+		{"value that escapes differently", "div", with(widget, `></div>`, ` title="&amp;"&#34;></div>`)},
+		{"uppercase attribute name", "div", with(widget, `></div>`, ` TITLE="a"></div>`)},
+		{"another site key", "div", with(widget, `data-sitekey="k"`, `data-sitekey="other"`)},
+		{"widget without its class", "div", with(widget, ` class="cf-turnstile"`, "")},
+		{"script with a valued async", "script", with(script, " async ", ` async="async" `)},
+		{"script without defer", "script", with(script, " defer", "")},
+		{"text after the element", "div", widget + "x"},
+	} {
+		if err := scanSingleHTMLTag(tc.raw, tc.tag, "k"); err == nil {
+			t.Errorf("%s: the scanner accepts %q", tc.name, tc.raw)
+		}
 	}
 }
