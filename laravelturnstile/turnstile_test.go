@@ -615,6 +615,7 @@ func TestConfigNeverRevealsTheSecret(t *testing.T) {
 		logger.Info("settings", "config", cfg, "exported", exported{cfg}, "unexported", unexported{cfg})
 		logger.Error("settings", "value", slog.AnyValue(cfg))
 	}
+
 	// A Config with an http.Client cannot be encoded at all; one without it
 	// can, and the key encodes as [REDACTED].
 	plain := cfg
@@ -627,7 +628,10 @@ func TestConfigNeverRevealsTheSecret(t *testing.T) {
 		buf.Write(raw)
 		buf.WriteByte('\n')
 	}
-	if _, err := json.Marshal(cfg); err == nil {
+
+	// An http.Client cannot be encoded. Behind an interface, no static check
+	// looks at the field and complains about a marshal that is meant to fail.
+	if _, err := json.Marshal(asAny(cfg)); err == nil {
 		t.Fatal("a Config with an HTTPClient should not be encodable")
 	}
 	if strings.Contains(buf.String(), marker) {
@@ -639,6 +643,8 @@ func TestConfigNeverRevealsTheSecret(t *testing.T) {
 		t.Fatalf("SecretKey = %q", cfg.SecretKey.String())
 	}
 }
+
+func asAny(v laravelturnstile.Config) any { return v }
 
 // TestHostnamesAreNormalizedOnce checks that a hostname with spaces around it
 // is trimmed before both the verifier and the rule compare it, and that only
