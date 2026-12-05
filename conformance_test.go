@@ -820,16 +820,19 @@ type viewCase struct {
 	php    phpView
 }
 
-// phpView is the PHP result of a refused view case: PHP threw, or it rendered
-// a first element with each named attribute that many times, followed by
-// that many more elements.
+// phpView is the PHP result of a refused view case: PHP threw the named
+// exception class, or it rendered a first element with each named attribute
+// that many times, followed by that many more elements.
 type phpView struct {
-	throws bool
+	throws string
 	attrs  map[string]int
 	after  int
 	// emptySiteKey: PHP rendered data-sitekey="".
 	emptySiteKey bool
 }
+
+// viewException is the class PHP records for a view case that throws.
+const viewException = "Illuminate\\View\\ViewException"
 
 var viewExpectations = map[string]viewCase{
 	"view_scripts_default":                 {goMode: viewSame},
@@ -853,12 +856,12 @@ var viewExpectations = map[string]viewCase{
 	"view_widget_tabindex":                       {goMode: viewSame},
 	"view_widget_all_documented_options":         {goMode: viewSame},
 	"view_widget_custom_id":                      {goMode: viewIDKept},
-	"view_widget_invalid_id_space":               {goMode: viewRefused, php: phpView{throws: true}},
-	"view_widget_invalid_id_hyphen":              {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_invalid_id_space":               {goMode: viewRefused, php: phpView{throws: viewException}},
+	"view_widget_invalid_id_hyphen":              {goMode: viewRefused, php: phpView{throws: viewException}},
 	"view_widget_id_trailing_newline":            {goMode: viewRefused, php: phpView{attrs: map[string]int{"id": 0}}},
-	"view_widget_id_leading_digit":               {goMode: viewRefused, php: phpView{throws: true}},
-	"view_widget_id_empty":                       {goMode: viewRefused, php: phpView{throws: true}},
-	"view_widget_id_invalid_with_wire_model":     {goMode: viewRefused, php: phpView{throws: true}},
+	"view_widget_id_leading_digit":               {goMode: viewRefused, php: phpView{throws: viewException}},
+	"view_widget_id_empty":                       {goMode: viewRefused, php: phpView{throws: viewException}},
+	"view_widget_id_invalid_with_wire_model":     {goMode: viewRefused, php: phpView{throws: viewException}},
 	"view_widget_wire_model":                     {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
 	"view_widget_wire_model_custom_id":           {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
 	"view_widget_wire_model_nonce":               {goMode: viewRefused, php: phpView{attrs: map[string]int{"wire:ignore": 1}, after: 1}},
@@ -888,9 +891,10 @@ func assertPHPView(t *testing.T, c fxCase, want viewCase) {
 		return
 	}
 	php := want.php
-	if php.throws {
-		if c.Html != "" || len(c.Elements) != 0 {
-			t.Fatalf("fixture %q: PHP renders %q, expected an exception", c.ID, c.Html)
+	if php.throws != "" {
+		if c.Html != "" || len(c.Elements) != 0 || c.Kind != "exception" || c.Class != php.throws {
+			t.Fatalf("fixture %q: PHP result is now kind=%q class=%q with html %q, expected the exception %s",
+				c.ID, c.Kind, c.Class, c.Html, php.throws)
 		}
 		return
 	}
@@ -1117,7 +1121,7 @@ func TestConformanceCoversEveryCase(t *testing.T) {
 		if mode == viewAdapter && id != "view_widget_published_view_override" && id != "view_scripts_published_view_override" {
 			t.Errorf("views expectation %q is marked for the adapter, which does not replay it", id)
 		}
-		if mode == viewRefused && !want.php.throws && len(want.php.attrs) == 0 && !want.php.emptySiteKey {
+		if mode == viewRefused && want.php.throws == "" && len(want.php.attrs) == 0 && !want.php.emptySiteKey {
 			t.Errorf("views expectation %q refuses the case without recording what PHP did", id)
 		}
 	}

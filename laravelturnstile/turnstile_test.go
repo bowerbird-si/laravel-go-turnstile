@@ -672,10 +672,11 @@ func TestHostnamesAreNormalizedOnce(t *testing.T) {
 	hostname = "other.example"
 	client.PostJSON("/api/contact", jsonForm("a.real.token")).AssertOK()
 
-	// A look-alike character outside ASCII is not the letter it resembles.
-	hostname = "e\u212Aample.com"
+	// U+017F (LATIN SMALL LETTER LONG S) equals "s" under Unicode case folding.
+	// It is not that letter here.
+	hostname = "long\u017F.example"
 	client = newApp(t, appOptions{pkg: withServer(srv, func(cfg *laravelturnstile.Config) {
-		cfg.Hostnames = []string{"example.com"}
+		cfg.Hostnames = []string{"longs.example"}
 	})})
 	client.From("/contact").Post("/contact", form("hello", "a.real.token")).
 		AssertInvalidMessage(tokenField, msgUnexpected)

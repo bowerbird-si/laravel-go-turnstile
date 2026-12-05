@@ -137,11 +137,11 @@ func TestHostnameMatchIsASCIIOnly(t *testing.T) {
 		t.Fatalf("Verify against a trimmed, case-insensitive entry: %v", err)
 	}
 
-	// U+212A (KELVIN SIGN) and U+017F (LATIN SMALL LETTER LONG S) equal "k"
-	// and "s" under Unicode case folding. They are not those letters here.
-	hostname = "e\u212Aample.com"
-	if _, err := client.Verify(context.Background(), turnstile.DummyToken); !errors.Is(err, turnstile.ErrMismatch) {
-		t.Fatalf("Verify against a look-alike hostname: %v, want ErrMismatch", err)
+	// U+212A (KELVIN SIGN) equals "k" under Unicode case folding. It is not
+	// that letter here, so the claim does not match the entry.
+	hostname = "wor\u212A.example"
+	if _, err := client.Verify(context.Background(), turnstile.DummyToken, turnstile.ExpectHostnames(" work.example ")); !errors.Is(err, turnstile.ErrMismatch) {
+		t.Fatalf("Verify against a hostname that only folds to an entry: %v, want ErrMismatch", err)
 	}
 	lookAlike := turnstile.SuccessResponse().WithHostname("long\u017F.example")
 	if err := turnstile.CheckExpectations(lookAlike, turnstile.Expectations{Hostnames: []string{"longs.example"}}); !errors.Is(err, turnstile.ErrMismatch) {

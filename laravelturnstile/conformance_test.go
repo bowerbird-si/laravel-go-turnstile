@@ -386,6 +386,11 @@ func TestConformanceFacade(t *testing.T) {
 			if c.Dummy != "" && laravelturnstile.Dummy() != c.Dummy {
 				t.Fatalf("Dummy() = %q, PHP %q", laravelturnstile.Dummy(), c.Dummy)
 			}
+			// Without a secret PHP throws while resolving the facade, so the
+			// fixture has no answer here; the port still gives the constant.
+			if in.Op == "dummy" && in.ConfigSecret == nil && laravelturnstile.Dummy() != turnstiletest.DummyToken {
+				t.Fatalf("%s: Dummy() = %q without a secret, want the constant", c.ID, laravelturnstile.Dummy())
+			}
 			// The fixture shows the recorded PHP result: what the facade answered,
 			// or that resolving it threw.
 			switch {
