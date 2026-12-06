@@ -69,3 +69,24 @@ if err != nil {
 	return
 }
 '''
+
+[[example]]
+title = "Switchable bot protection"
+text = "Share one `challenge` field across Turnstile and a self-hosted session CAPTCHA by setting `data-response-field-name` and `DontFlashFields`, and choosing the rule from startup config."
+lang = "go"
+code = '''
+pkg := laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+	cfg.DontFlashFields = []string{"challenge"}
+})
+
+func challengeRule(driver string) validation.Rule {
+	switch driver {
+	case "turnstile":
+		return laravelturnstile.Rule()
+	case "captcha":
+		return captcha.Session().FailClosedWhenDisabled()
+	default:
+		panic("unsupported challenge driver: " + driver)
+	}
+}
+'''

@@ -10,7 +10,7 @@ A failed verification carries one or more `turnstile.ErrorCode` values: `turnsti
 | --- | --- | --- |
 | `missing-input-secret` | No secret key was sent. Outside production, an application without `TURNSTILE_SECRET_KEY` fails every verification with this code and sends no request. | Set `TURNSTILE_SECRET_KEY`. The rule also logs `turnstile: no secret key is configured, so every verification fails`. |
 | `invalid-input-secret` | Cloudflare doesn't know the secret key. | Copy the key of the same widget as the site key. The rule logs `turnstile: Cloudflare rejected the secret key`. |
-| `missing-input-response` | The form sent no token, or an empty one. Nothing was sent to Cloudflare. | Check that the page renders the widget and the script, and that the form field is `cf-turnstile-response`. |
+| `missing-input-response` | The form sent no token, or an empty one. Nothing was sent to Cloudflare. | Check that the page renders the widget and the script, and that the form field matches `cf-turnstile-response` (or your custom `data-response-field-name`). |
 | `invalid-input-response` | The token is not a string, is longer than 2048 bytes, holds a space or a byte outside printable ASCII, or Cloudflare refused it. | The visitor solves the challenge again. |
 | `bad-request` | Cloudflare found the request malformed, or `RemoteIP` or `IdempotencyKey` was given an invalid value. | Pass an IP address without a port, and a key of 1 to 36 printable ASCII bytes. |
 | `timeout-or-duplicate` | The token expired or was used before: a token is good for one verification. | The visitor solves the challenge again. Don't verify a token twice. |
@@ -79,6 +79,24 @@ In a template, the error is a render error, so the page returns a server error; 
 ## The secret in a log or a dump
 
 `turnstile.Secret` prints as `[REDACTED]` through `fmt`, `log/slog`, JSON and text encoding, and so does a `Config` that holds one, also as a field of your own struct. If a key shows up in a log, it was a plain string before it got there: keep it a `turnstile.Secret` from `turnstile.NewSecret` onward, and don't format the environment variable's value yourself. A `Config` with an `HTTPClient` can't be JSON-encoded at all.
+
+## A custom response field is flashed back to the session
+
+`laravelturnstile` excludes `cf-turnstile-response` from flashed old input automatically, but it cannot
+guess a custom `data-response-field-name` (such as `challenge` in the
+[shared challenge recipe](cookbook.md#shared-challenge)) or a nested path (such as
+`contact.cf-turnstile-response`). Add every custom or nested field path to `Config.DontFlashFields`
+when registering `laravelturnstile.New(...)`:
+
+```go
+laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+	cfg.DontFlashFields = []string{"challenge"}
+})
+```
+
+When switching between Turnstile and `laravel-go-captcha`'s `Session().FailClosedWhenDisabled()`, test
+the Turnstile branch with `turnstiletest.New()` and the CAPTCHA branch with `captchatest.Record(pkg)`
+rather than `captchatest.Disable()`, because a fail-closed CAPTCHA rule rejects disabled CAPTCHA.
 
 ## No Livewire and no `wire:model`
 

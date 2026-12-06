@@ -237,7 +237,7 @@ Your application can switch between Turnstile and session CAPTCHA without a brid
 Use a server-side setting such as `CHALLENGE_DRIVER` with values `turnstile` and `captcha`.
 Validate the choice at startup and keep it fixed for the process. Do not select the
 driver from form input or fall back to another provider when verification fails.
-For the CAPTCHA branch, use a version of [laravel-go-captcha](https://oss.bowerbird.si/laravel-go-captcha/)
+For the CAPTCHA branch, use a version of [laravel-go-captcha](https://oss.bowerbird.si/go-captcha/)
 that provides `Session().FailClosedWhenDisabled()`. Turnstile does not depend on it.
 
 ### 1. Agree on one field name

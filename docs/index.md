@@ -26,7 +26,7 @@ Install it with `go get github.com/bowerbird-si/laravel-go-turnstile`.
 
 | If you want to… | Read |
 | --- | --- |
-| Use it in a Laravel for Go app: the rule, the views, the verifier | [Laravel for Go](laravel.md) |
+| Use it in a Laravel for Go app: the rule, custom response fields, the views and the verifier | [Laravel for Go](laravel.md) |
 | Change keys, hostnames, timeouts, retries and messages | [Configuration](configuration.md) |
 | Test forms that have a Turnstile widget | [Testing](testing.md) |
 
@@ -34,7 +34,7 @@ Install it with `go get github.com/bowerbird-si/laravel-go-turnstile`.
 
 | If you want to… | Read |
 | --- | --- |
-| Copy a worked, tested example: a contact form, a stdlib handler, explicit rendering, an API-only app | [Cookbook](cookbook.md) |
+| Copy a worked, tested example: a contact form, switching providers with session CAPTCHA, a stdlib handler, explicit rendering and an API-only app | [Cookbook](cookbook.md) |
 | Fix an error code, a sentinel error or a startup check | [Troubleshooting](troubleshooting.md) |
 
 ## Reference and migration

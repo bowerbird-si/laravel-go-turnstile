@@ -160,6 +160,7 @@ On success, the response carries what Cloudflare returned: `Hostname()`, `Action
 
 ## Next
 
-- [Laravel for Go](laravel.md): the rule's options, the template functions and the verifier.
+- [Laravel for Go](laravel.md): the rule's options, custom response fields, the template functions and the verifier.
 - [Configuration](configuration.md): every setting and its default.
 - [Testing](testing.md): the fake and Cloudflare's test keys.
+- [Cookbook](cookbook.md): worked forms, standard-library handlers, explicit rendering and [switching providers with session CAPTCHA](cookbook.md#shared-challenge).
