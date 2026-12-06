@@ -16,12 +16,31 @@ The module has three packages:
 
 Install it with `go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0`.
 
+## Start
+
 | If you want to… | Read |
 | --- | --- |
 | Install the package and verify a first token | [Getting started](getting-started.md) |
+
+## Features and configuration
+
+| If you want to… | Read |
+| --- | --- |
 | Use it in a Laravel for Go app: the rule, the views, the verifier | [Laravel for Go](laravel.md) |
 | Change keys, hostnames, timeouts, retries and messages | [Configuration](configuration.md) |
 | Test forms that have a Turnstile widget | [Testing](testing.md) |
+
+## Recipes and help
+
+| If you want to… | Read |
+| --- | --- |
+| Copy a worked, tested example: a contact form, a stdlib handler, explicit rendering, an API-only app | [Cookbook](cookbook.md) |
+| Fix an error code, a sentinel error or a startup check | [Troubleshooting](troubleshooting.md) |
+
+## Reference and migration
+
+| If you want to… | Read |
+| --- | --- |
 | Find the Go equivalent of a PHP call | [Migrating from PHP](migrating-from-php.md) |
 
 Community package, not affiliated with Laravel.
