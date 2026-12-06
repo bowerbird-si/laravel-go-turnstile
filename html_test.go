@@ -74,11 +74,28 @@ func TestWidgetRenderingAndAllowlist(t *testing.T) {
 		{{Name: "id", Value: ""}},
 		{{Name: "id", Value: "custom_id\n"}},
 		{{Name: "nonce", Value: "only-scripts"}},
+		{{Name: "data-response-field-name", Value: "challenge"}, {Name: "onclick", Value: "alert(1)"}},
+		{{Name: "data-response-field-name", Value: "challenge"}, {Name: "DATA-RESPONSE-FIELD-NAME", Value: "other"}},
 	}
 	for _, attrs := range rejected {
 		if got, err := turnstile.Widget(testSiteKey, attrs...); !errors.Is(err, turnstile.ErrInvalidAttr) {
 			t.Errorf("Widget(%v) = %q, %v; want ErrInvalidAttr", attrs, got, err)
 		}
+	}
+}
+
+func TestWidgetResponseFieldNameEscapesValue(t *testing.T) {
+	t.Parallel()
+
+	got, err := turnstile.Widget(testSiteKey, turnstile.Attr{
+		Name: "data-response-field-name", Value: `challenge" onclick="alert(1)<&`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" data-response-field-name="challenge&#34; onclick=&#34;alert(1)&lt;&amp;"></div>`
+	if string(got) != want {
+		t.Errorf("Widget() = %q, want %q", got, want)
 	}
 }
 

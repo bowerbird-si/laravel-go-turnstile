@@ -1,6 +1,6 @@
 # Cookbook
 
-Six complete recipes for protecting forms with Turnstile in Laravel for Go and in plain `net/http`, each backed by a test that runs in CI.
+Seven recipes for protecting forms with Turnstile in Laravel for Go and in plain `net/http`, with the Turnstile paths backed by tests that run in CI.
 
 The tested code for these recipes lives in [`cookbook_test.go`](https://github.com/bowerbird-si/laravel-go-turnstile/blob/main/cookbook_test.go) and [`laravelturnstile/cookbook_test.go`](https://github.com/bowerbird-si/laravel-go-turnstile/blob/main/laravelturnstile/cookbook_test.go), with the assertions that show what each one does. The snippets here omit test setup (and show `{{ csrfField }}` as you would in a production web form).
 
@@ -230,6 +230,105 @@ func (g gateway) Verify(ctx context.Context, token string, opts ...turnstile.Ver
 ```
 
 `NewVerifyError` keeps the text of a failure behind your verifier out of the visitor's error, because it keeps only the package's own error values. The second test of the recipe starts the application with `APP_ENV=production`, no keys, `APIOnly` and this verifier, and it starts. Without `APIOnly` it stops with `TURNSTILE_SITE_KEY is not set`.
+
+## 7. Switch bot-protection providers without changing the form {#shared-challenge}
+
+Your application can switch between Turnstile and session CAPTCHA without a bridge module.
+Use a server-side setting such as `CHALLENGE_DRIVER` with values `turnstile` and `captcha`.
+Validate the choice at startup and keep it fixed for the process. Do not select the
+driver from form input or fall back to another provider when verification fails.
+For the CAPTCHA branch, use a version of [laravel-go-captcha](https://oss.bowerbird.si/laravel-go-captcha/)
+that provides `Session().FailClosedWhenDisabled()`. Turnstile does not depend on it.
+
+### 1. Agree on one field name
+
+Use the same name for the widget's response field or the CAPTCHA input, the form's
+JSON tag, and its error display. When you configure Turnstile, add that name to
+`DontFlashFields` so Laravel won't flash the token back on a failed submission:
+
+```go
+laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+	cfg.DontFlashFields = []string{"challenge"}
+})
+```
+
+### 2. Select the rule in the application
+
+Read and validate the setting before serving requests. Here `challengeDriver` is the
+validated startup value, and `captcha` is the application import of
+`github.com/bowerbird-si/laravel-go-captcha`.
+
+```go
+type ContactRequest struct {
+	Message   string `json:"message"`
+	Challenge string `json:"challenge"`
+	driver    string
+}
+
+func challengeRule(driver string) validation.Rule {
+	switch driver {
+	case "turnstile":
+		return laravelturnstile.Rule()
+	case "captcha":
+		return captcha.Session().FailClosedWhenDisabled()
+	default:
+		panic("unsupported challenge driver: " + driver)
+	}
+}
+
+func (f *ContactRequest) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Message, rule.Required),
+		rule.Field(&f.Challenge, challengeRule(f.driver)),
+	)
+}
+```
+
+Set the driver on the form from server configuration before binding the request:
+
+```go
+route.Post("/contact", func(r *web.Request) *web.Response {
+	form := ContactRequest{driver: challengeDriver}
+	if err := r.ValidateInto(&form); err != nil {
+		return web.Fail(err)
+	}
+	return web.Text("Thanks for your message.")
+})
+```
+
+Both rules are implicit and get their dependencies from the validation context, so
+`Rules()` needs no request argument. Keep the route in the web middleware group so
+`captcha.Session()` can use the session. A missing or invalid answer fails validation.
+`FailClosedWhenDisabled()` also rejects submissions when `CAPTCHA_DISABLE` is set
+to true, instead of bypassing the check.
+
+### 3. Use the same setting for the partial and the test fake
+
+Register and configure both packages so Laravel knows both sets of template functions
+when it parses the partial. Pass the startup value to your form view as
+`ChallengeDriver`, then include `{{ template "challenge" . }}` inside the form.
+In `challenge.html`:
+
+```html
+{{ if eq .ChallengeDriver "turnstile" }}
+  {{ turnstileWidget "data-response-field-name" "challenge" }}
+  {{ turnstileScripts }}
+{{ else if eq .ChallengeDriver "captcha" }}
+  <img src="{{ captchaSrc "default" }}" alt="Security code">
+  <label>Security code <input name="challenge"></label>
+{{ end }}
+{{ with error "challenge" }}<p>{{ . }}</p>{{ end }}
+```
+
+Run the same form tests with the configured provider and its test setup. For the
+Turnstile branch, set `Config.Verifier` to a `*turnstiletest.Fake` as in the
+[contact form recipe](#contact-form), and submit `turnstiletest.DummyToken` as
+`challenge`. For the CAPTCHA branch, attach `captchatest.Record(pkg)` to the
+installed CAPTCHA package, request `/captcha/default` with the same test client,
+and submit `rec.Answer(t, "default")` as `challenge`. Don't use
+`captchatest.Disable()` for the passing case because the rule rejects disabled
+CAPTCHA. In both branches, check that the form rejects an unsolved challenge and
+that a failed submission doesn't flash its value.
 
 ## See also
 

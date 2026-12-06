@@ -6,6 +6,10 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Added
+
+- Document custom response fields and how to switch a form between Turnstile and session CAPTCHA without a bridge module.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

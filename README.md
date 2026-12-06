@@ -260,7 +260,7 @@ contain the key, the token or Cloudflare's reply. See the
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-65 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
+67 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

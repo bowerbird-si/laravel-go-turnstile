@@ -2,6 +2,7 @@ package laravelturnstile_test
 
 import (
 	"context"
+	"html/template"
 	"net/http"
 	"net/url"
 	"strings"
@@ -244,4 +245,116 @@ func TestCookbookAPIOnlyInProduction(t *testing.T) {
 	if _, err := buildApp(t, withWidget, production); err == nil || !strings.Contains(err.Error(), "TURNSTILE_SITE_KEY is not set") {
 		t.Errorf("production without a site key and without APIOnly: got %v, want an error that names TURNSTILE_SITE_KEY", err)
 	}
+}
+
+// Recipe 7: one field, a config-selected rule, and one shared partial.
+const cookbookChallengeView = `<form method="post" action="/challenge">
+  <textarea name="message">{{ old "message" }}</textarea>
+  {{ template "challenge" . }}
+  <button>Send</button>
+</form>`
+
+const cookbookChallengePartial = `{{ if eq .ChallengeDriver "turnstile" }}
+  {{ turnstileWidget "data-response-field-name" "challenge" }}
+  {{ turnstileScripts }}
+{{ else if eq .ChallengeDriver "captcha" }}
+  <img src="{{ captchaSrc "default" }}" alt="Security code">
+  <label>Security code <input name="challenge"></label>
+{{ end }}
+{{ with error "challenge" }}<p>{{ . }}</p>{{ end }}`
+
+type cookbookChallengeRequest struct {
+	Message   string `json:"message"`
+	Challenge string `json:"challenge"`
+	driver    string
+}
+
+func (f *cookbookChallengeRequest) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Message, rule.Required),
+		rule.Field(&f.Challenge, cookbookChallengeRule(f.driver)),
+	)
+}
+
+func cookbookChallengeRule(driver string) validation.Rule {
+	switch driver {
+	case "turnstile":
+		return laravelturnstile.Rule()
+	// The cookbook's application adds the captcha case here. Turnstile itself
+	// does not depend on the captcha module.
+	default:
+		panic("unsupported challenge driver: " + driver)
+	}
+}
+
+func TestCookbookSharedChallengeField(t *testing.T) {
+	t.Parallel()
+
+	const driver, field = "turnstile", "challenge"
+	fake := turnstiletest.New()
+	client := laraveltest.New(t, laravel.Options{
+		Packages: []laravel.Package{laravelturnstile.New(func(cfg *laravelturnstile.Config) {
+			cfg.DontFlashFields = []string{field}
+			cfg.Verifier = fake
+		})},
+		// The parser needs both template functions even when only one branch
+		// renders. In the application the captcha package provides captchaSrc.
+		ViewFuncs: func(context.Context) template.FuncMap {
+			return template.FuncMap{"captchaSrc": func(string) string {
+				t.Error("captchaSrc ran with Turnstile selected")
+				return ""
+			}}
+		},
+		Views: fstest.MapFS{
+			"form.html":      {Data: []byte(cookbookChallengeView)},
+			"challenge.html": {Data: []byte(cookbookChallengePartial)},
+		},
+		Routes: laravel.Routes{
+			Web: func(route *routing.Router, _ *config.Config) {
+				route.Get("/challenge", func(r *web.Request) *web.Response {
+					return web.View("form", map[string]any{"ChallengeDriver": driver})
+				})
+				route.Post("/challenge", func(r *web.Request) *web.Response {
+					form := cookbookChallengeRequest{driver: driver}
+					if err := r.ValidateInto(&form); err != nil {
+						return web.Fail(err)
+					}
+					return web.Text("Thanks for your message.")
+				})
+			},
+		},
+	}, laraveltest.Env(map[string]string{"TURNSTILE_SITE_KEY": testSiteKey}))
+
+	client.Get("/challenge").AssertOK().
+		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" data-response-field-name="challenge"></div>`).
+		AssertSee(`api.js" async defer></script>`)
+
+	post := func(fields url.Values) *webtest.Response {
+		return client.From("/challenge").Post("/challenge", fields)
+	}
+	post(url.Values{"message": {"hello"}, field: {turnstiletest.DummyToken}}).
+		AssertOK().AssertSee("Thanks for your message.")
+	if calls := fake.Calls(); len(calls) != 1 || calls[0].Token != turnstiletest.DummyToken {
+		t.Fatalf("verifier calls = %+v, want one call with the submitted token", calls)
+	}
+
+	fake.Reset()
+	post(url.Values{"message": {"hello"}, turnstile.ResponseField: {turnstiletest.DummyToken}}).
+		AssertRedirect("/challenge").AssertInvalidMessage(field, msgMissing)
+	if len(fake.Calls()) != 0 {
+		t.Fatal("a request missing the custom field reached the verifier")
+	}
+
+	fake.Fail()
+	post(url.Values{"message": {"hello"}, field: {"rejected.token"}}).
+		AssertRedirect("/challenge").
+		AssertInvalidMessage(field, msgInvalid).
+		AssertSessionHasInput("message", "hello").
+		AssertSessionMissingInput(field)
+
+	fake.Pass()
+	post(url.Values{field: {turnstiletest.DummyToken}}).
+		AssertRedirect("/challenge").
+		AssertInvalid("message").
+		AssertSessionMissingInput(field)
 }

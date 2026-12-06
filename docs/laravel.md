@@ -159,6 +159,24 @@ identifier. [Configuration](configuration.md#the-widget-and-the-script-tag)
 has the exact rules. A refused attribute, or a widget without a site key, is a template error, so the
 page fails to render.
 
+### Use a custom response field
+
+Set `data-response-field-name` to change the name of the input that Cloudflare adds to the form:
+
+```html
+{{ turnstileWidget "data-response-field-name" "challenge" }}
+```
+
+Bind the rule to a field tagged `json:"challenge"`, show its errors with `{{ error "challenge" }}`,
+and set `cfg.DontFlashFields = []string{"challenge"}` in your `laravelturnstile.New`
+configuration. The default `cf-turnstile-response` is always excluded from flashed input,
+but a custom field needs that explicit entry.
+
+To share the field with another provider, let the application select a `validation.Rule`
+in parameterless `Rules()` and render the matching widget from one partial. The
+[shared challenge recipe](cookbook.md#shared-challenge) shows the rule, partial and
+test setup for Turnstile and session CAPTCHA.
+
 ### CSP nonce
 
 When the render's context holds a CSP nonce, `turnstileScripts` puts it on the script tag. A `"nonce"`
