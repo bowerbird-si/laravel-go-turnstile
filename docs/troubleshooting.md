@@ -83,3 +83,9 @@ In a template, the error is a render error, so the page returns a server error; 
 ## No Livewire and no `wire:model`
 
 Laravel for Go has no Livewire runtime, so the package has none. The widget refuses `wire:model`, as it refuses any attribute outside its list, and no Livewire script is added. Let the widget add its hidden `cf-turnstile-response` input to the form, or use `data-callback` with a name of a function that stores the token where your script reads it.
+
+## Next steps
+
+- Configure timeouts, retries, and hostnames in [Configuration](configuration.md).
+- Test forms offline with `turnstiletest` in [Testing](testing.md).
+- Copy end-to-end form and API recipes from the [Cookbook](cookbook.md).

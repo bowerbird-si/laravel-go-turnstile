@@ -2,6 +2,24 @@
 
 Each ryangjchandler/laravel-cloudflare-turnstile call and its Go equivalent, followed by every place where the Go port behaves differently.
 
+## Side-by-side example
+
+PHP (`ryangjchandler/laravel-cloudflare-turnstile`):
+
+```php
+$request->validate([
+    'cf-turnstile-response' => ['required', Rule::turnstile()],
+]);
+```
+
+Go (`laravel-go-turnstile`):
+
+```go
+failures, err := validation.Validate(r.Context(), &form,
+	rule.Field(&form.TurnstileToken, laravelturnstile.Rule()),
+)
+```
+
 The Go names live in three packages: `turnstile` (the root), `laravelturnstile` and `turnstiletest`.
 
 ## Setup
@@ -185,3 +203,9 @@ do what PHP's do:
   resolved.
 - The service provider is `laravelturnstile.New()` in `laravel.Options.Packages`; nothing is discovered
   from `vendor`.
+
+## Next steps
+
+- Configure timeouts, hostnames, and retries in [Configuration](configuration.md).
+- Fake verifications cleanly in [Testing](testing.md) or browse recipes in the [Cookbook](cookbook.md).
+- Look up error codes and failure causes in [Troubleshooting](troubleshooting.md).
