@@ -14,7 +14,7 @@ The module has three packages:
 | `laravelturnstile` | The Laravel for Go package: settings from `TURNSTILE_*`, the rule and the template functions. |
 | `turnstiletest` | An in-memory fake for tests. |
 
-Install it with `go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0`.
+Install it with `go get github.com/bowerbird-si/laravel-go-turnstile`.
 
 ## Start
 

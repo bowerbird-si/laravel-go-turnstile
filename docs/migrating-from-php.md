@@ -8,7 +8,7 @@ The Go names live in three packages: `turnstile` (the root), `laravelturnstile` 
 
 | PHP | Go |
 | --- | --- |
-| `composer require ryangjchandler/laravel-cloudflare-turnstile` | `go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0` |
+| `composer require ryangjchandler/laravel-cloudflare-turnstile` | `go get github.com/bowerbird-si/laravel-go-turnstile` |
 | `LaravelCloudflareTurnstileServiceProvider` | `laravelturnstile.New()` in `laravel.Options.Packages` |
 | `'turnstile' => ['key' => env('TURNSTILE_SITE_KEY'), ...]` in `config/services.php` | Nothing: the package reads `TURNSTILE_SITE_KEY` itself |
 | `services.turnstile.key` / `config('services.turnstile.key')` | `Config.SiteKey`; `laravelturnstile.SiteKey(ctx)` or `{{ turnstileSiteKey }}` to read it |

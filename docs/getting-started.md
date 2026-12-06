@@ -7,7 +7,7 @@ This page installs the module, shows the widget on a page and verifies the token
 Install the module:
 
 ```sh
-go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0
+go get github.com/bowerbird-si/laravel-go-turnstile
 ```
 
 You need Go 1.27 or newer. The root package `turnstile` imports only the standard library. The Laravel

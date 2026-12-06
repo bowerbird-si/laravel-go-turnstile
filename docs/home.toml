@@ -1,6 +1,6 @@
 tagline = "Verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go"
 lead = "A Go port of `ryangjchandler/laravel-cloudflare-turnstile`, tested against fixtures the PHP package generates. A verification succeeds only when Cloudflare answered HTTP 200 with `success: true` and every expectation matched. The root package imports only the Go standard library."
-install = "go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0"
+install = "go get github.com/bowerbird-si/laravel-go-turnstile"
 
 [[feature]]
 title = "Fails closed"
