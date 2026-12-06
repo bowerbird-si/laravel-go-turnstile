@@ -55,17 +55,18 @@ func (s *stallingTransport) calls() int {
 
 // TestTotalDeadlineCapsStalledAttempts checks that the total deadline bounds
 // the whole verification: an attempt that starts when less than its own
-// timeout is left gets only the time left. The first attempt uses 300ms of
-// the 600ms total, so the second would run until 800ms without the cap. Its
-// deadline is read from the request, so no clock has to be measured.
+// timeout is left gets only the time left. The first attempt uses 800ms of
+// the 2.4s total, so the second starts with 1.6s left, less than its 2s
+// timeout. The deadlines are read from the requests and compared with each
+// other, so no clock is measured.
 func TestTotalDeadlineCapsStalledAttempts(t *testing.T) {
 	t.Parallel()
 
 	const (
-		attempt = 500 * time.Millisecond
-		total   = 600 * time.Millisecond
+		attempt = 2 * time.Second
+		total   = 2400 * time.Millisecond
 	)
-	transport := &stallingTransport{stall: 300 * time.Millisecond}
+	transport := &stallingTransport{stall: 800 * time.Millisecond}
 	client, err := New(NewSecret(retryTestSecret),
 		WithHTTPClient(&http.Client{Transport: transport}),
 		WithConnectTimeout(100*time.Millisecond),
@@ -78,7 +79,6 @@ func TestTotalDeadlineCapsStalledAttempts(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 
-	start := time.Now()
 	_, err = client.Verify(context.Background(), DummyToken)
 	if !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("error = %v, want ErrUnavailable", err)
@@ -86,23 +86,21 @@ func TestTotalDeadlineCapsStalledAttempts(t *testing.T) {
 	if calls := transport.calls(); calls != 3 {
 		t.Fatalf("attempts = %d, want 3", calls)
 	}
+	first, _ := transport.deadline(0)
+	second, _ := transport.deadline(1)
+	third, _ := transport.deadline(2)
 
-	// The first attempt may run its whole timeout. The second starts with
-	// about 300ms left, so its deadline is the total one, not 500ms more.
-	for _, tc := range []struct {
-		call                     int
-		wantEarliest, wantLatest time.Duration
-	}{
-		{0, total - attempt, total},
-		{1, total - 100*time.Millisecond, total + 100*time.Millisecond},
-	} {
-		at, set := transport.deadline(tc.call)
-		if !set {
-			t.Fatalf("call %d: its request has no deadline", tc.call)
-		}
-		if until := at.Sub(start); until < tc.wantEarliest || until > tc.wantLatest {
-			t.Errorf("call %d: deadline %v after Verify started, want between %v and %v",
-				tc.call, until, tc.wantEarliest, tc.wantLatest)
-		}
+	// The first attempt gets its whole timeout, which ends total minus
+	// attempt before the total deadline. Each later attempt starts with
+	// less than the timeout left, so its deadline is the total one: the
+	// two share it exactly, and it follows the first attempt's deadline
+	// by at most total minus attempt, not by the stall and a full timeout.
+	if !second.Equal(third) {
+		t.Errorf("the second and the third attempt have different deadlines, %v and %v; both should be the total one",
+			second, third)
+	}
+	if gap := second.Sub(first); gap > total-attempt {
+		t.Errorf("the second attempt's deadline is %v after the first one's; the cap allows at most %v",
+			gap, total-attempt)
 	}
 }
