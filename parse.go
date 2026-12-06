@@ -42,10 +42,11 @@ func validTimestampOffset(s string) bool {
 //   - a single top-level RFC 7493 JSON object with no trailing tokens or garbage;
 //   - rejection of duplicate JSON keys at all nesting levels (including escaped names);
 //   - exact lowercase "success" boolean field (true or false);
-//   - valid "error-codes" JSON array of strings (even when success is true;
-//     contradictory success:true with non-empty error-codes fails closed);
-//   - strict types on optional fields (challenge_ts RFC3339 string, hostname string,
-//     action string, cdata string, metadata JSON object).
+//   - "error-codes", when present, a JSON array of non-empty strings (a success
+//     with error codes fails closed; the field may be left out);
+//   - optional fields that are absent, null, or of their type: challenge_ts an
+//     RFC 3339 string whose offset is within ±23:59 (an empty string counts as
+//     absent), hostname, action and cdata strings, and metadata a JSON object.
 //
 // On success:true, err is nil and Response.Success() is true. On success:false,
 // Response.Success() is false and err wraps [ErrRejected] with non-empty codes

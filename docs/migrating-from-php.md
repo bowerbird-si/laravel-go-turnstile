@@ -118,8 +118,8 @@ the result PHP recorded and the port's own.
 - **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
   nothing after it, no repeated key, a boolean `success` and, when `error-codes` is present, an array of
   strings. Any other reply fails with `internal-error`. PHP reads only `success` and `error-codes`, and
-  casts what it finds; it refuses a `success` that is not `true` as well, but reports a failure without
-  error codes.
+  casts what it finds; it refuses a `success` that is not `true` as well, and reports a failure that
+  carries whatever `error-codes` the reply had.
 - **Unavailable means failed.** An HTTP 201 reply, an exhausted 5xx and a connection failure fail with
   `internal-error`, as in PHP. Redirects differ: PHP follows them and trusts the reply at the end; the
   port never follows one. The PHP fixtures have no timeout case, so the port's deadlines are tested on

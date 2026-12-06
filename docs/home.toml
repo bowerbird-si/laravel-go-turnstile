@@ -28,7 +28,7 @@ text = "`turnstiletest.New()` passes, fails or expires tokens in memory and reco
 
 [[example]]
 title = "A form in Laravel for Go"
-text = "Install the package and add the rule to the token field. The view renders `{{ turnstileWidget }}` and `{{ turnstileScripts }}`."
+text = "Install the package and add the rule to the token field. The view renders `{{ turnstileWidget \"data-action\" \"contact\" }}` and `{{ turnstileScripts }}`."
 lang = "go"
 code = '''
 // bootstrap/app.go
@@ -49,7 +49,7 @@ func (f *ContactRequest) Rules() validation.Rules {
 
 [[example]]
 title = "The standard library"
-text = "`err` is nil if and only if the visitor passed the challenge."
+text = "`err` is nil if and only if Cloudflare's reply is trusted and matches the action you expect."
 lang = "go"
 code = '''
 client, err := turnstile.New(

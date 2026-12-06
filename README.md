@@ -56,7 +56,7 @@ func Example() {
 			turnstile.ExpectAction("contact"),
 		)
 		if err != nil {
-			// err is nil if and only if the visitor passed the challenge.
+			// err is nil if and only if Cloudflare's reply is trusted and matches your expectations.
 			http.Error(w, turnstile.EnglishMessages().For(turnstile.Codes(err)[0]), http.StatusUnprocessableEntity)
 			return
 		}
@@ -174,7 +174,7 @@ purpose. Each one is a `diverged` row in [`parity.toml`](parity.toml) with a tes
 - **Only a well-formed reply is trusted.** That is one HTTP 200 UTF-8 JSON object of at most 64 KiB, with
   nothing after it, no repeated key, a boolean `success` and, when `error-codes` is present, an array of
   strings. Any other reply fails with `internal-error`. PHP refuses a `success` that is not `true` as
-  well, but reports a failure without error codes.
+  well, and reports a failure that carries whatever `error-codes` the reply had.
 - **Unavailable means failed.** An HTTP 201 reply, an exhausted 5xx and a connection failure fail with
   `internal-error`, as in PHP. Redirects differ: PHP follows them and trusts the reply at the end; the
   port never follows one. The PHP fixtures have no timeout case, so the port's deadlines are tested on
@@ -260,7 +260,7 @@ contain the key, the token or Cloudflare's reply. See the
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-55 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
+58 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 ## Contributing

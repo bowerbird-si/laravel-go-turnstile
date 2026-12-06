@@ -40,7 +40,7 @@ func Example() {
 			turnstile.ExpectAction("contact"),
 		)
 		if err != nil {
-			// err is nil if and only if the visitor passed the challenge.
+			// err is nil if and only if Cloudflare's reply is trusted and matches your expectations.
 			http.Error(w, turnstile.EnglishMessages().For(turnstile.Codes(err)[0]), http.StatusUnprocessableEntity)
 			return
 		}
