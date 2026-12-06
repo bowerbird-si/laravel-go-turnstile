@@ -1,7 +1,7 @@
 # laravel-go-turnstile
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-turnstile/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-turnstile/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20146%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-turnstile/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-turnstile/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-turnstile) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-turnstile/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20146%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Go port of [`ryangjchandler/laravel-cloudflare-turnstile`](https://github.com/ryangjchandler/laravel-cloudflare-turnstile):
@@ -10,12 +10,12 @@ rule, the widget and script tags, and a test fake. The root package `turnstile` 
 standard library; `laravelturnstile` adds the Laravel for Go package and `turnstiletest` the fake. It is
 tested against fixtures that the PHP package itself generates.
 
-**Status:** pre-release. Install from the main branch until the first release.
+**Status:** alpha, the first release. Install it with `go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0`.
 
 ## Quick start
 
 ```sh
-go get github.com/bowerbird-si/laravel-go-turnstile@main
+go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0
 ```
 
 With the standard library: render the widget and the script tag, then verify the token the form sends.
@@ -240,7 +240,7 @@ The first two are `diverged` rows. The service provider's row is `covered`: its 
 ## Installation and configuration
 
 ```sh
-go get github.com/bowerbird-si/laravel-go-turnstile@main
+go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0
 ```
 
 The Laravel for Go package reads `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and seven optional
@@ -277,8 +277,7 @@ MIT. Its licence notice is in [NOTICE](NOTICE).
 
 ## Status and licence
 
-Maintenance status: active. Pre-release: there is no tagged version yet, so install from the main branch
-(`go get github.com/bowerbird-si/laravel-go-turnstile@main`) until the first release. MIT licensed, see
+Maintenance status: active. Alpha, first released as `v0.1.0`. MIT licensed, see
 [LICENSE](LICENSE).
 
 Community package, not affiliated with Laravel.
