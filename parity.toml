@@ -63,6 +63,7 @@ tests = [
   "conformance_test.go#client_interface_binding",
   "conformance_test.go#client_interface_shape",
   "laravelturnstile/turnstile_test.go::TestApplicationsAreIsolated",
+  "laravelturnstile/lifecycle_test.go::TestVerifierLifecycle",
 ]
 
 [[ability]]

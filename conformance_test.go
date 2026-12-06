@@ -64,6 +64,9 @@ type fxCase struct {
 	InterfaceMethods []map[string]any  `json:"interface_methods"`
 	InterfaceConsts  map[string]string `json:"interface_constants"`
 	IsClient         bool              `json:"is_client"`
+	ResolvedClass    string            `json:"resolved_class"`
+	SameInstance     *bool             `json:"same_instance"`
+	ScopedBinding    *bool             `json:"scoped_binding"`
 	Constructor      []map[string]any  `json:"client_constructor"`
 	Constant         string            `json:"constant"`
 	Properties       []fxProperty      `json:"properties"`
@@ -669,9 +672,16 @@ func TestConformanceClient(t *testing.T) {
 		t.Run(c.ID, func(t *testing.T) {
 			switch c.ID {
 			case "client_interface_binding":
-				// One client value serves every caller, as the scoped binding does.
-				if !c.IsClient {
-					t.Fatalf("fixture: is_client = %t", c.IsClient)
+				// The fixture shows what PHP recorded: the container resolves
+				// the interface to its Client, the same instance on every call,
+				// for the length of one request scope. The port's lifecycle is
+				// one verifier per application, fixed when the application is
+				// built; laravelturnstile's TestVerifierLifecycle and
+				// TestApplicationsAreIsolated hold it to that.
+				if !c.IsClient || c.SameInstance == nil || !*c.SameInstance || c.ScopedBinding == nil || !*c.ScopedBinding ||
+					c.ResolvedClass != "RyanChandler\\LaravelCloudflareTurnstile\\Client" {
+					t.Fatalf("fixture: is_client = %t, same_instance = %v, scoped_binding = %v, resolved_class = %q",
+						c.IsClient, c.SameInstance, c.ScopedBinding, c.ResolvedClass)
 				}
 
 			case "client_interface_shape":
@@ -968,8 +978,14 @@ func TestConformanceViews(t *testing.T) {
 				if err == nil {
 					t.Fatalf("%s rendered %q where the port refuses the case", c.ID, got)
 				}
-				if !errors.Is(err, turnstile.ErrInvalidAttr) && !errors.Is(err, turnstile.ErrMissingSiteKey) {
-					t.Fatalf("%s: error = %v, want ErrInvalidAttr or ErrMissingSiteKey", c.ID, err)
+				// Only the missing site key is that error; every other refusal
+				// is a refused attribute.
+				wantErr := turnstile.ErrInvalidAttr
+				if want.php.emptySiteKey {
+					wantErr = turnstile.ErrMissingSiteKey
+				}
+				if !errors.Is(err, wantErr) {
+					t.Fatalf("%s: error = %v, want %v", c.ID, err, wantErr)
 				}
 				return
 			}
