@@ -13,12 +13,12 @@ url = "https://github.com/ryangjchandler/laravel-cloudflare-turnstile"
 # The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
 # copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
 count = 146
-source = "github.com/bowerbird-si/laravel-rust-turnstile@c2286cc0ec66ef446c0a8ef54ada81db0174ca1a:conformance/fixtures"
+source = "github.com/bowerbird-si/laravel-rust-turnstile@aec1a792386cfcc19b97cea589de2f4f8a0be5d0:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
 level = "full"
-verified = 2026-12-05
+verified = 2026-12-08
 
 # Every case of the shared fixtures is replayed by a conformance test, which checks the recorded PHP
 # result as well as the port's. A covered row names the cases and tests where the port answers as
@@ -227,11 +227,12 @@ id = "testing.fake.default"
 upstream = "Turnstile::fake() / FakeClient default passing state"
 status = "diverged"
 core = true
-reason = "A fresh fake passes every token, except an empty one, which is refused with missing-input-response before the fake is asked."
+reason = "A fresh fake passes every well-formed token, except an empty one, which is refused with missing-input-response before the fake is asked. A production application does not start with the fake installed, where PHP's fake can be installed anywhere."
 tests = [
   "conformance_test.go#fake_default_pass",
   "conformance_test.go#fake_default_pass_empty_token",
   "turnstiletest/fake_test.go::TestFakeDefaultAndMutuallyExclusiveTransitions",
+  "laravelturnstile/turnstile_test.go::TestProductionStartsOnlyWithRealKeys",
 ]
 
 [[ability]]

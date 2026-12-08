@@ -220,7 +220,8 @@ purpose. Each one is a `diverged` row in [`parity.toml`](parity.toml) with a tes
 **Testing**
 
 - **A fresh fake passes every well-formed token.** An empty token fails with `missing-input-response`
-  before the fake is asked.
+  before the fake is asked. PHP's fake can be installed anywhere; a production application does not
+  start with this fake installed.
 - **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome.
 
 **Wiring**
@@ -244,10 +245,11 @@ go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0
 ```
 
 The Laravel for Go package reads `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and seven optional
-variables. A production application does not start with one of Cloudflare's test keys, without a secret
-key or a verifier of its own, or without a site key unless it renders no widget. `Config.SecretKey` is a
-`turnstile.Secret`, which prints and encodes as `[REDACTED]`, also inside a `Config`. Errors never
-contain the key, the token or Cloudflare's reply. See the
+variables. A production application, and `APP_ENV` is `production` when it is not set, does not start
+with one of Cloudflare's test keys, without a secret key or a verifier of its own, or without a site
+key unless it renders no widget. No application starts with a site key that equals its secret key.
+`Config.SecretKey` is a `turnstile.Secret`, which prints and encodes as `[REDACTED]`, also inside a
+`Config`. Errors never contain the key, the token or Cloudflare's reply. See the
 [guide](docs/index.md): [getting started](docs/getting-started.md), [Laravel for Go](docs/laravel.md),
 [configuration](docs/configuration.md) and [testing](docs/testing.md).
 
