@@ -2,7 +2,7 @@
 
 Verify Cloudflare Turnstile tokens on the server for Go and Laravel for Go, with a fail-closed validation rule, the widget and script tags, and a test fake.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/046431d9881ecb6df5c1f49927120ac78da2af93/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/4957c6f251380a5e6335617773fd0c2a6bf5096e/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 
