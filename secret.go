@@ -55,10 +55,14 @@ func (s Secret) IsTestKey() bool {
 	return IsTestSecretKey(*s.key)
 }
 
-// Equal reports whether s and other hold the same key. The comparison takes
-// the same time whatever the two keys are, so it tells nothing about either.
+// Equal reports whether s and other hold the same, present key. A missing key
+// is never equal to anything, missing or not. The two digests are compared in
+// constant time, so a mismatch does not depend on where the keys differ; the
+// digests themselves take time proportional to the keys' lengths.
 func (s Secret) Equal(other Secret) bool {
-	// Hashing first keeps the comparison from depending on the keys' lengths.
+	if s.IsZero() || other.IsZero() {
+		return false
+	}
 	a, b := sha256.Sum256([]byte(s.value())), sha256.Sum256([]byte(other.value()))
 	return subtle.ConstantTimeCompare(a[:], b[:]) == 1
 }

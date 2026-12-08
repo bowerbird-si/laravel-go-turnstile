@@ -247,7 +247,8 @@ go get github.com/bowerbird-si/laravel-go-turnstile
 The Laravel for Go package reads `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and seven optional
 variables. A production application, and `APP_ENV` is `production` when it is not set, does not start
 with one of Cloudflare's test keys, without a secret key or a verifier of its own, or without a site
-key unless it renders no widget. No application starts with a site key that equals its secret key.
+key unless it renders no widget. No application starts with a site key that equals `Config.SecretKey`
+or the secret of a prebuilt client.
 `Config.SecretKey` is a `turnstile.Secret`, which prints and encodes as `[REDACTED]`, also inside a
 `Config`. Errors never contain the key, the token or Cloudflare's reply. See the
 [guide](docs/index.md): [getting started](docs/getting-started.md), [Laravel for Go](docs/laravel.md),
@@ -262,7 +263,7 @@ key unless it renders no widget. No application starts with a site key that equa
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-69 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
+71 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

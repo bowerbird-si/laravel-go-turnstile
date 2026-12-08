@@ -7,8 +7,8 @@ import (
 )
 
 // TestSecretEqual checks the comparison an application uses to refuse a site
-// key that equals the secret key: it says yes only for the same key, also
-// through a client, and never when one of the keys is missing.
+// key that equals the secret key: it says yes only for the same, present key,
+// also through a client, and never when a key is missing on either side.
 func TestSecretEqual(t *testing.T) {
 	t.Parallel()
 
@@ -20,7 +20,7 @@ func TestSecretEqual(t *testing.T) {
 	if !secret.Equal(same) {
 		t.Error("two Secrets holding the same key are equal")
 	}
-	if secret.Equal(other) || secret.Equal(missing) || missing.Equal(secret) {
+	if secret.Equal(other) || secret.Equal(missing) || missing.Equal(secret) || missing.Equal(missing) {
 		t.Error("a Secret equals another key, or a missing key")
 	}
 
@@ -34,5 +34,17 @@ func TestSecretEqual(t *testing.T) {
 	var nilClient *turnstile.Client
 	if nilClient.SecretEqual(missing) {
 		t.Error("a nil client holds no key, so it is not equal to another")
+	}
+}
+
+// TestAClientWithoutAKeyEqualsNothing checks the zero client, which holds no
+// key: it is not equal to a missing key either.
+func TestAClientWithoutAKeyEqualsNothing(t *testing.T) {
+	t.Parallel()
+
+	var missing turnstile.Secret
+	zero := &turnstile.Client{}
+	if zero.SecretEqual(missing) || zero.SecretEqual(turnstile.NewSecret("0x4AAAAAAA-a-secret-key")) {
+		t.Error("a client without a key holds no key, so it is equal to nothing")
 	}
 }

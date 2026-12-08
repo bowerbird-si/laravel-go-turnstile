@@ -29,7 +29,9 @@ attempts must be from 1 to 5; otherwise the application does not start.
 
 The three timeouts bound how long a verification waits for Cloudflare, not when `Verify` returns. A
 reply whose body arrives before its attempt's deadline is judged on its content, pass or refusal; one
-that does not arrive in time is a failed attempt.
+that does not arrive in time is a failed attempt. That holds for the package's own transport; a
+transport you inject with `WithHTTPClient` has to honour the request's cancellation itself, as
+[below](#the-root-client) says.
 
 ## Config
 

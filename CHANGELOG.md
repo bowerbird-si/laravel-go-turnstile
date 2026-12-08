@@ -15,6 +15,7 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 ### Fixed
 
 - An application does not start when its site key equals its secret key, the one from `Config.SecretKey` or the one a prebuilt client holds: the site key is printed by every widget. `Secret.Equal` and `Client.SecretEqual` make the comparison.
+- A `Config` prints a site key that equals its secret key as `[REDACTED]`, so a `Config` logged before the application is refused shows no key.
 
 ## [0.1.0] - 2026-12-06
 

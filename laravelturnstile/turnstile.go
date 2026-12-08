@@ -133,11 +133,17 @@ func positiveDuration(value string) (time.Duration, error) {
 	return d, nil
 }
 
-// String redacts the secret key.
+// String redacts the secret key, and a site key that equals it: a secret
+// pasted into the site key's place must not show in a Config logged before
+// registration refuses it.
 func (c Config) String() string {
+	siteKey := c.SiteKey
+	if turnstile.NewSecret(siteKey).Equal(c.SecretKey) {
+		siteKey = redacted
+	}
 	return fmt.Sprintf("laravelturnstile.Config{SiteKey:%q, SecretKey:%s, Hostnames:%v, SendRemoteIP:%t, "+
 		"ConnectTimeout:%s, Timeout:%s, TotalTimeout:%s, Attempts:%d, APIOnly:%t}",
-		c.SiteKey, redacted, c.Hostnames, c.SendRemoteIP, c.ConnectTimeout, c.Timeout, c.TotalTimeout, c.Attempts, c.APIOnly)
+		siteKey, redacted, c.Hostnames, c.SendRemoteIP, c.ConnectTimeout, c.Timeout, c.TotalTimeout, c.Attempts, c.APIOnly)
 }
 
 // GoString redacts the secret key.
