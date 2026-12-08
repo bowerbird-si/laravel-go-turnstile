@@ -10,12 +10,12 @@ rule, the widget and script tags, and a test fake. The root package `turnstile` 
 standard library; `laravelturnstile` adds the Laravel for Go package and `turnstiletest` the fake. It is
 tested against fixtures that the PHP package itself generates.
 
-**Status:** alpha, the first release. Install it with `go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0`.
+**Status:** alpha. Install it with `go get github.com/bowerbird-si/laravel-go-turnstile`.
 
 ## Quick start
 
 ```sh
-go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0
+go get github.com/bowerbird-si/laravel-go-turnstile
 ```
 
 With the standard library: render the widget and the script tag, then verify the token the form sends.
@@ -241,7 +241,7 @@ The first two are `diverged` rows. The service provider's row is `covered`: its 
 ## Installation and configuration
 
 ```sh
-go get github.com/bowerbird-si/laravel-go-turnstile@v0.1.0
+go get github.com/bowerbird-si/laravel-go-turnstile
 ```
 
 The Laravel for Go package reads `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and seven optional
