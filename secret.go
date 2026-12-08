@@ -1,6 +1,8 @@
 package turnstile
 
 import (
+	"crypto/sha256"
+	"crypto/subtle"
 	"fmt"
 	"log/slog"
 )
@@ -51,6 +53,14 @@ func (s Secret) IsTestKey() bool {
 		return false
 	}
 	return IsTestSecretKey(*s.key)
+}
+
+// Equal reports whether s and other hold the same key. The comparison takes
+// the same time whatever the two keys are, so it tells nothing about either.
+func (s Secret) Equal(other Secret) bool {
+	// Hashing first keeps the comparison from depending on the keys' lengths.
+	a, b := sha256.Sum256([]byte(s.value())), sha256.Sum256([]byte(other.value()))
+	return subtle.ConstantTimeCompare(a[:], b[:]) == 1
 }
 
 // value returns the raw key for package-internal siteverify requests only.

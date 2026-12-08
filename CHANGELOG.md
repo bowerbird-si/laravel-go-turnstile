@@ -10,6 +10,10 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 - Document custom response fields and how to switch a form between Turnstile and session CAPTCHA without a bridge module.
 
+### Fixed
+
+- An application does not start when its site key equals its secret key, the one from `Config.SecretKey` or the one a prebuilt client holds: the site key is printed by every widget. `Secret.Equal` and `Client.SecretEqual` make the comparison.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

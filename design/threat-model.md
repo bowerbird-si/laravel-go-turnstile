@@ -57,7 +57,9 @@ verification paired with application rate limiting.
   `TrimStrings` middleware, and never trims or rewrites it itself. Production startup
   (`config.Production`) rejects Cloudflare's documented test keys, `turnstiletest.Fake`, and a prebuilt
   `*turnstile.Client` that holds a test key or no key; `Client.KeyState` reports which without exposing
-  the key.
+  the key. Startup in every environment refuses a site key that equals the secret key, the one in
+  `Config.SecretKey` or the one a prebuilt client holds, because every widget prints the site key;
+  `Secret.Equal` and `Client.SecretEqual` compare without exposing it.
 - **Input bounds and implicit validation.** `laravelturnstile.ValidationRule` returns `Implicit() == true`
   so the check still runs when `rule.Required` is left out (noting that `go.laravel.com`'s omitted
   `validation.Sometimes`, nil optional parent structs, and empty wildcards still skip implicit rules).

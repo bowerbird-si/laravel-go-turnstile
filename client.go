@@ -144,6 +144,13 @@ func (c *Client) KeyState() KeyState {
 	}
 }
 
+// SecretEqual reports whether the secret key c was built with is the one in
+// other. It lets an application refuse a site key that was pasted into the
+// secret's place, without reading the key back.
+func (c *Client) SecretEqual(other Secret) bool {
+	return c != nil && c.secret.Equal(other)
+}
+
 // Dummy returns Cloudflare's documented dummy Turnstile token.
 //
 // PHP equivalent: Client::dummy().

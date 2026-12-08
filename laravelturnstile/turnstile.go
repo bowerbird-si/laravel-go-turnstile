@@ -232,6 +232,18 @@ func newService(cfg Config, env config.Environment) (*service, error) {
 		return nil, fmt.Errorf("TURNSTILE_HOSTNAMES: %w", err)
 	}
 
+	// The site key is printed by every widget. If it is also the secret key,
+	// a pasted secret is published on every page, so the application does not
+	// start. This holds in every environment.
+	if siteKey := turnstile.NewSecret(cfg.SiteKey); !siteKey.IsZero() {
+		if cfg.SecretKey.Equal(siteKey) {
+			return nil, errors.New("TURNSTILE_SITE_KEY equals TURNSTILE_SECRET_KEY: the site key is public, so every page would show the secret key")
+		}
+		if client, ok := cfg.Verifier.(*turnstile.Client); ok && client.SecretEqual(siteKey) {
+			return nil, errors.New("the Config.Verifier client's secret key equals TURNSTILE_SITE_KEY: the site key is public, so every page would show the secret key")
+		}
+	}
+
 	if production {
 		if turnstile.IsTestSiteKey(cfg.SiteKey) {
 			return nil, errors.New("TURNSTILE_SITE_KEY is one of Cloudflare's test site keys, which every visitor passes or fails: set the site's own key")
