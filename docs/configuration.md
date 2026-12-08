@@ -20,11 +20,16 @@ Every setting of the Laravel for Go package and of the root client, with its def
 
 Durations use Go's syntax (`5s`, `250ms`) and must be positive. `TURNSTILE_SEND_REMOTE_IP` accepts `true`,
 `1`, `on` and `yes`, or `false`, `0`, `off` and `no`. A value that does not parse is reported as a
-configuration error when the application starts.
+configuration error when the application starts. A value of `null`, `(null)`, `empty` or `(empty)`, in
+any letter case, counts as unset, as the framework reads it.
 
 These four settings apply to the client the package builds to call Cloudflare, not to a
 `Config.Verifier`. For that client, the timeouts must satisfy connect ≤ per attempt ≤ total and the
 attempts must be from 1 to 5; otherwise the application does not start.
+
+The three timeouts bound how long a verification waits for Cloudflare, not when `Verify` returns. A
+reply whose body arrives before its attempt's deadline is judged on its content, pass or refusal; one
+that does not arrive in time is a failed attempt.
 
 ## Config
 
@@ -62,9 +67,16 @@ A `Config` with an `HTTPClient` cannot be JSON-encoded at all.
 `Endpoint`, `HTTPClient`, the timeouts and the attempts apply only when the package builds the client:
 not when `Verifier` is set, and not when the secret key is missing outside production.
 
+## Keys that must differ
+
+The application does not start, in any environment, when the site key equals the secret key: the one in
+`Config.SecretKey`, or the one a `*turnstile.Client` set as `Verifier` holds. The site key is printed by
+every widget, so a key pasted into both places would publish the secret on every page.
+
 ## What production requires
 
-When `APP_ENV` is `production`, the application does not start when:
+`APP_ENV` is `production` when the variable is not set. In production, the application does not start
+when:
 
 - `TURNSTILE_SECRET_KEY` is missing and no `Config.Verifier` is set;
 - `TURNSTILE_SITE_KEY` is missing and `Config.APIOnly` is false;

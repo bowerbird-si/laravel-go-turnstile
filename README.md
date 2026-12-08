@@ -141,7 +141,7 @@ Follows [ryangjchandler/laravel-cloudflare-turnstile](https://github.com/ryangjc
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 40 | 19 | 21 | 0 | 146 | 2026-12-05 |
+| full | 40 | 19 | 21 | 0 | 146 | 2026-12-08 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-turnstile/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -262,7 +262,7 @@ key unless it renders no widget. No application starts with a site key that equa
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-67 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
+69 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

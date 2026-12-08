@@ -7,9 +7,9 @@
   },
   "differences": [
     {
-      "ability": "client.constructor-secret",
-      "php": "Client::__construct(string $secret) stores $secret but never reads it; the request uses config('services.turnstile.secret').",
-      "ports": "Use the client's configured or injected secret key."
+      "ability": "config.site-key",
+      "php": "With no site key configured, the widget renders an empty data-sitekey attribute.",
+      "ports": "turnstile_widget() is a template error that names TURNSTILE_SITE_KEY."
     },
     {
       "ability": "config.secret",
@@ -17,9 +17,24 @@
       "ports": "Fail closed locally with missing-input-secret and no network call."
     },
     {
+      "ability": "client.interface",
+      "php": "ClientInterface declares siteverify(string) and RESPONSE_DUMMY_TOKEN, and is bound as a scoped instance: a new one in each scope.",
+      "ports": "Register one client per application, the same instance for the application's life. The methods are on the type, and the dummy token on the package."
+    },
+    {
+      "ability": "client.constructor-secret",
+      "php": "Client::__construct(string $secret) stores $secret but never reads it; the request uses config('services.turnstile.secret').",
+      "ports": "Use the client's configured or injected secret key."
+    },
+    {
+      "ability": "client.siteverify.request-format",
+      "php": "Any string is forwarded as the response field, including control characters and multibyte bytes.",
+      "ports": "Reject tokens outside printable ASCII or over 2048 bytes locally with invalid-input-response and no network call."
+    },
+    {
       "ability": "client.siteverify.malformed-body",
       "php": "Only success and error-codes are read from the body, loosely: the key must be spelled success, other shapes are cast.",
-      "ports": "Fail closed with internal-error unless the reply is an HTTP 200 JSON object with exactly one boolean success key and an array of string error-codes, within 64 KiB."
+      "ports": "Fail closed with internal-error unless the reply is an HTTP 200 JSON object with exactly one boolean success key and an array of string error-codes, within 64 KiB, with no key repeated at any depth."
     },
     {
       "ability": "client.siteverify.fail-closed",
@@ -29,22 +44,22 @@
     {
       "ability": "client.siteverify.retry",
       "php": "Http::retry(3, 100): three attempts on any non-200 reply or transport error, with the HTTP client's default timeouts.",
-      "ports": "Three attempts within connect, per-attempt and total deadlines, retrying only transport errors and HTTP 408, 429 and 5xx, with one UUID idempotency_key shared by the retries."
+      "ports": "At most TURNSTILE_ATTEMPTS attempts, one request each, within connect, per-attempt and total deadlines, retrying only transport errors and HTTP 408, 429 and 5xx, with one UUID idempotency_key shared by the retries."
     },
     {
-      "ability": "client.siteverify.request-format",
-      "php": "Any string is forwarded as the response field, including control characters and multibyte bytes.",
-      "ports": "Reject tokens outside printable ASCII or over 2048 bytes locally with invalid-input-response and no network call."
+      "ability": "response.construct",
+      "php": "SiteverifyResponse::__construct(bool $success, array $errorCodes) exposes public readonly success and errorCodes.",
+      "ports": "No public constructor or public fields: a response is read from the wire, or made by success(), failure() or unclaimed_pass(), and read through is_success() and error_codes()."
+    },
+    {
+      "ability": "testing.fake.default",
+      "php": "A fresh FakeClient passes an empty token too, and the fake can be installed anywhere.",
+      "ports": "Pass, but check an empty token before the fake is asked, so that one fails; and install only with APP_ENV=testing."
     },
     {
       "ability": "testing.fake.transitions",
       "php": "FakeClient::expired() sets a flag that pass() and fail() do not clear.",
       "ports": "Use one state, so pass(), fail() and expired() each replace the previous one."
-    },
-    {
-      "ability": "testing.fake.default",
-      "php": "A fresh FakeClient passes an empty token too.",
-      "ports": "Pass, but still reject an empty token before the fake is asked."
     },
     {
       "ability": "rule.validate.empty-error-codes",
@@ -62,14 +77,24 @@
       "ports": "Reject null, non-string, non-ASCII, control-character and over-2048-byte values with a validation error and no network call."
     },
     {
+      "ability": "rule.validate.multiple-codes",
+      "php": "The rule reports one message per error code.",
+      "ports": "The framework's rule reports one message, so the first code's is shown."
+    },
+    {
+      "ability": "translations.override",
+      "php": "The locale comes from the application, and a published vendor translation file replaces a message.",
+      "ports": "TURNSTILE_LOCALE picks en or ar, any other value falls back to English, and a Messages value on the rule or in the config replaces the texts."
+    },
+    {
       "ability": "view.scripts.attributes",
-      "php": "Renders every attribute on the <script> tag, including a second src or an event handler.",
-      "ports": "Allow a fixed set of attributes, reserve src, async and defer, escape all values, and inherit the framework CSP nonce."
+      "php": "Renders every attribute on the <script> tag, including a second src or an event handler; an application can publish the package's Blade view and edit it; an onload attribute is printed as given.",
+      "ports": "Allow a fixed set of attributes, reserve src, async, defer, nonce and onload, escape all values, put a load callback into the script's address as Cloudflare's own parameter, and render from the package's builders."
     },
     {
       "ability": "view.widget.attributes",
-      "php": "Renders every attribute on the <div>, including event handlers and a second data-sitekey.",
-      "ports": "Allow a fixed set of attributes, keep data-sitekey from the configuration, validate callback names, and escape all values."
+      "php": "Renders every attribute on the <div>, including event handlers and a second data-sitekey; an application can publish the package's Blade views and edit them.",
+      "ports": "Allow a fixed set of attributes, keep data-sitekey from the configuration, validate callback names, escape all values, and render from the package's builders. An application that wants other markup writes its own template and calls the verification itself."
     },
     {
       "ability": "view.widget.id-validation",
@@ -79,7 +104,12 @@
     {
       "ability": "view.widget.livewire",
       "php": "With wire:model, emits wire:ignore, generated callbacks and an inline Livewire <script>.",
-      "ports": "Omitted in v0.1 because Laravel for Rust and Laravel for Go have no Livewire runtime."
+      "ports": "Omitted: Laravel for Rust and Laravel for Go have no Livewire runtime."
+    },
+    {
+      "ability": "provider.registration",
+      "php": "The provider merges a config file, publishes the views and the translations, binds ClientInterface as a scoped instance and registers two Blade components.",
+      "ports": "Read the settings from the environment, register one client per application, the template functions and the token field's dont_flash, and publish nothing: the markup is code, and a Messages value replaces the texts."
     }
   ]
 }

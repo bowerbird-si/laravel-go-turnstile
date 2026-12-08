@@ -19,11 +19,11 @@
         {
             "id": "client_interface_shape",
             "ability": "client.interface",
-            "description": "ClientInterface declares siteverify(string) and dummy(); Client has a constructor with one string argument.",
+            "description": "ClientInterface declares siteverify(string) and one constant; Client::__construct takes one string.",
             "case": {
                 "id": "client_interface_shape",
                 "ability": "client.interface",
-                "description": "ClientInterface declares siteverify(string) and dummy(); Client has a constructor with one string argument."
+                "description": "ClientInterface declares siteverify(string) and one constant; Client::__construct takes one string."
             },
             "interface_methods": [
                 {

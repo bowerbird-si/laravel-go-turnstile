@@ -47,7 +47,7 @@ These sentinels come from `New`, `Widget` and `Script`, and not from `Verify`:
 
 ## The application won't start in production
 
-When `APP_ENV` is `production`, the package refuses a setup that would let every visitor through or fail every visitor:
+When `APP_ENV` is `production`, which it also is when the variable is not set, the package refuses a setup that would let every visitor through or fail every visitor:
 
 | Message | Cause | Fix |
 | --- | --- | --- |
@@ -60,6 +60,15 @@ When `APP_ENV` is `production`, the package refuses a setup that would let every
 | `the Config.Verifier client holds one of Cloudflare's test secret keys …` | A client built with a test key. | Build it with the site's own key. |
 
 Outside production none of these stops the application, except a malformed setting: an application without a secret key starts, and every verification fails with `missing-input-secret`. It never passes a token without checking it.
+
+## The application won't start: the site key equals the secret key
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `TURNSTILE_SITE_KEY equals TURNSTILE_SECRET_KEY …` | The same key is in both places. | Put the public site key in `TURNSTILE_SITE_KEY`. |
+| `the Config.Verifier client's secret key equals TURNSTILE_SITE_KEY …` | A client built with the key that is also the site key. | Build the client with the site's secret key. |
+
+This check runs in every environment: the site key is printed by every widget, so the same key in both places publishes the secret.
 
 ## `ErrInvalidEndpoint` on a local server
 

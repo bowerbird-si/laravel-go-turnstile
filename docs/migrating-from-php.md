@@ -187,7 +187,8 @@ the result PHP recorded and the port's own.
 **Testing**
 
 - **A fresh fake passes every well-formed token.** An empty token fails with `missing-input-response`
-  before the fake is asked; PHP's fake passes it.
+  before the fake is asked; PHP's fake passes it. PHP's fake can be installed anywhere; a production
+  application does not start with this fake installed.
 - **The fake holds one state.** `Pass`, `Fail` and `Expire` each replace the previous outcome. In PHP,
   `expired()` sets a flag that `pass()` and `fail()` do not clear.
 
