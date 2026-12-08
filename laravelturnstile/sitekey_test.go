@@ -83,20 +83,39 @@ func TestSiteKeyEqualToSecretIsRefused(t *testing.T) {
 }
 
 // TestConfigHidesASiteKeyEqualToTheSecret checks that a Config prints its site
-// key as [REDACTED] when a secret was pasted into it, so a Config logged
-// before registration refuses it shows no key.
+// key as [REDACTED] when it equals a secret the Config holds, the one in
+// SecretKey or the one of a prebuilt client, directly and as an exported field
+// of another struct, so a Config logged before registration refuses it shows
+// no key. Two paths are not covered, and the configuration guide says so:
+// JSON encoding prints the site key as it is, and a Config in an unexported
+// field of another struct is printed field by field, without its methods.
 func TestConfigHidesASiteKeyEqualToTheSecret(t *testing.T) {
 	t.Parallel()
 
 	const key = "0x4AAAAAAA-pasted-into-both"
-	cfg := laravelturnstile.Config{SiteKey: key, SecretKey: turnstile.NewSecret(key)}
-	if printed := fmt.Sprintf("%v %+v %#v %s", cfg, cfg, cfg, cfg); strings.Contains(printed, key) {
-		t.Errorf("Config prints its site key although it is the secret: %s", printed)
+	client, err := turnstile.New(turnstile.NewSecret(key))
+	if err != nil {
+		t.Fatalf("turnstile.New: %v", err)
+	}
+	type exported struct{ Config laravelturnstile.Config }
+	for name, cfg := range map[string]laravelturnstile.Config{
+		"the key in SecretKey":    {SiteKey: key, SecretKey: turnstile.NewSecret(key)},
+		"a prebuilt client's key": {SiteKey: key, SecretKey: turnstile.NewSecret("0x4AAAAAAA-another-secret"), Verifier: client},
+	} {
+		for _, printed := range []string{
+			fmt.Sprintf("%v %+v %#v %s", cfg, cfg, cfg, cfg),
+			fmt.Sprintf("%v %+v %#v", exported{cfg}, exported{cfg}, exported{cfg}),
+			fmt.Sprint(cfg.LogValue()),
+		} {
+			if strings.Contains(printed, key) {
+				t.Errorf("%s: a Config prints the pasted secret as its site key: %s", name, printed)
+			}
+		}
 	}
 
-	// A site key that differs from the secret is public and prints.
-	cfg.SiteKey = "0x4AAAAAAA-the-site-key"
-	if printed := cfg.String(); !strings.Contains(printed, cfg.SiteKey) {
-		t.Errorf("Config does not print a site key that differs from the secret: %s", printed)
+	// A site key that differs from the secrets is public and prints.
+	cfg := laravelturnstile.Config{SiteKey: "0x4AAAAAAA-the-site-key", SecretKey: turnstile.NewSecret(key)}
+	if printed := fmt.Sprintf("%v %v", cfg, exported{cfg}); !strings.Contains(printed, cfg.SiteKey) {
+		t.Errorf("Config does not print a site key that differs from the secrets: %s", printed)
 	}
 }

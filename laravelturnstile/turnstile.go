@@ -133,17 +133,32 @@ func positiveDuration(value string) (time.Duration, error) {
 	return d, nil
 }
 
-// String redacts the secret key, and a site key that equals it: a secret
-// pasted into the site key's place must not show in a Config logged before
-// registration refuses it.
+// String redacts the secret key, and a site key that equals a secret key the
+// Config holds: a secret pasted into the site key's place must not show in a
+// Config logged before registration refuses it.
 func (c Config) String() string {
 	siteKey := c.SiteKey
-	if turnstile.NewSecret(siteKey).Equal(c.SecretKey) {
+	if c.siteKeyIsASecret() {
 		siteKey = redacted
 	}
 	return fmt.Sprintf("laravelturnstile.Config{SiteKey:%q, SecretKey:%s, Hostnames:%v, SendRemoteIP:%t, "+
 		"ConnectTimeout:%s, Timeout:%s, TotalTimeout:%s, Attempts:%d, APIOnly:%t}",
 		siteKey, redacted, c.Hostnames, c.SendRemoteIP, c.ConnectTimeout, c.Timeout, c.TotalTimeout, c.Attempts, c.APIOnly)
+}
+
+// siteKeyIsASecret reports whether the site key equals a secret key the Config
+// holds: the one in SecretKey, or the one of a prebuilt client. A missing
+// site key is not.
+func (c Config) siteKeyIsASecret() bool {
+	siteKey := turnstile.NewSecret(c.SiteKey)
+	if siteKey.IsZero() {
+		return false
+	}
+	if c.SecretKey.Equal(siteKey) {
+		return true
+	}
+	client, ok := c.Verifier.(*turnstile.Client)
+	return ok && client.SecretEqual(siteKey)
 }
 
 // GoString redacts the secret key.
@@ -238,16 +253,14 @@ func newService(cfg Config, env config.Environment) (*service, error) {
 		return nil, fmt.Errorf("TURNSTILE_HOSTNAMES: %w", err)
 	}
 
-	// The site key is printed by every widget. If it is also the secret key,
-	// a pasted secret is published on every page, so the application does not
-	// start. This holds in every environment.
-	if siteKey := turnstile.NewSecret(cfg.SiteKey); !siteKey.IsZero() {
-		if cfg.SecretKey.Equal(siteKey) {
+	// The site key is printed by every widget. If it is also a secret key the
+	// Config holds, a pasted secret is published on every page, so the
+	// application does not start. This holds in every environment.
+	if cfg.siteKeyIsASecret() {
+		if cfg.SecretKey.Equal(turnstile.NewSecret(cfg.SiteKey)) {
 			return nil, errors.New("TURNSTILE_SITE_KEY equals TURNSTILE_SECRET_KEY: the site key is public, so every page would show the secret key")
 		}
-		if client, ok := cfg.Verifier.(*turnstile.Client); ok && client.SecretEqual(siteKey) {
-			return nil, errors.New("the Config.Verifier client's secret key equals TURNSTILE_SITE_KEY: the site key is public, so every page would show the secret key")
-		}
+		return nil, errors.New("the Config.Verifier client's secret key equals TURNSTILE_SITE_KEY: the site key is public, so every page would show the secret key")
 	}
 
 	if production {

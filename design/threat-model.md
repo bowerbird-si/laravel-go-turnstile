@@ -59,7 +59,11 @@ verification paired with application rate limiting.
   `*turnstile.Client` that holds a test key or no key; `Client.KeyState` reports which without exposing
   the key. Startup in every environment refuses a site key that equals the secret key, the one in
   `Config.SecretKey` or the one a prebuilt client holds, because every widget prints the site key;
-  `Secret.Equal` and `Client.SecretEqual` compare without exposing it.
+  `Secret.Equal` and `Client.SecretEqual` compare without exposing it. Formatting a `Config` directly,
+  or through an exported field of another struct, prints such a site key as `[REDACTED]`. Two paths
+  are not covered until the site key moves behind accessors: JSON encoding prints `SiteKey` as it is,
+  and a `Config` in an unexported field of another struct is printed field by field, without its
+  methods.
 - **Input bounds and implicit validation.** `laravelturnstile.ValidationRule` returns `Implicit() == true`
   so the check still runs when `rule.Required` is left out (noting that `go.laravel.com`'s omitted
   `validation.Sometimes`, nil optional parent structs, and empty wildcards still skip implicit rules).

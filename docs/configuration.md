@@ -63,8 +63,13 @@ laravelturnstile.New(func(cfg *laravelturnstile.Config) {
 | `HTTPClient` | code only | The `*http.Client` for siteverify requests. Tests pass the client of an `httptest.NewTLSServer` together with `Endpoint`. |
 | `APIOnly` | code only | The application renders no widget and validates tokens issued elsewhere, so `SiteKey` is not required. |
 
-`Config` prints and encodes with the secret key redacted, also when it is a field of one of your structs.
-A `Config` with an `HTTPClient` cannot be JSON-encoded at all.
+`Config` prints with the secret key redacted, and with a site key that equals a secret key it holds
+redacted too: its own, or the one of a prebuilt client. That holds when the `Config` is formatted
+directly or through an exported field of one of your structs. Two paths are not covered until the site
+key moves behind accessors, in the next minor: JSON encoding prints `SiteKey` as it is, and a `Config`
+kept in an unexported field of one of your structs is printed field by field, because Go does not call
+its methods there. A `Config` with an `HTTPClient` cannot be JSON-encoded at all. Never paste a secret
+into the site key's place: registration refuses it.
 
 `Endpoint`, `HTTPClient`, the timeouts and the attempts apply only when the package builds the client:
 not when `Verifier` is set, and not when the secret key is missing outside production.

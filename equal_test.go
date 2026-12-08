@@ -32,7 +32,7 @@ func TestSecretEqual(t *testing.T) {
 		t.Error("SecretEqual does not compare the client's own key")
 	}
 	var nilClient *turnstile.Client
-	if nilClient.SecretEqual(missing) {
+	if nilClient.SecretEqual(missing) || nilClient.SecretEqual(same) {
 		t.Error("a nil client holds no key, so it is not equal to another")
 	}
 }
