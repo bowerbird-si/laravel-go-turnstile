@@ -11,7 +11,7 @@ go get github.com/bowerbird-si/laravel-go-turnstile
 ```
 
 You need Go 1.27 or newer. The root package `turnstile` imports only the standard library. The Laravel
-for Go package, `laravelturnstile`, needs `go.laravel.com` v0.2.0.
+for Go package, `laravelturnstile`, needs `go.laravel.com` v0.3.0.
 
 ## Get the keys
 
