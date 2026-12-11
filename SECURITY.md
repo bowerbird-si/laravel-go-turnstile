@@ -12,4 +12,5 @@ Reports are triaged by the package maintainers team; a second maintainer backs t
 
 | Version | Supported until |
 | --- | --- |
-| 0.1.x | Until 0.2.0 is released, and in any case until 2027-03-06 |
+| 0.2.x | until the next minor release |
+| 0.1.x | 2027-03-11 |

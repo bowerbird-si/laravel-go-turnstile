@@ -6,6 +6,43 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+Requires go.laravel.com v0.3.0 (was v0.2.0).
+
+### Changed
+
+- **Breaking:** requires `go.laravel.com` v0.3.0 (was v0.2.0).
+
+### Migration from 0.1
+
+Before:
+
+```go
+require (
+    github.com/bowerbird-si/laravel-go-turnstile v0.1.1
+    go.laravel.com v0.2.0
+)
+```
+
+After:
+
+```go
+require (
+    github.com/bowerbird-si/laravel-go-turnstile v0.2.0
+    go.laravel.com v0.3.0
+)
+```
+
+To update both requirements, run:
+
+```shellscript
+go get github.com/bowerbird-si/laravel-go-turnstile@v0.2.0 go.laravel.com@v0.3.0
+go mod tidy
+```
+
+No package API or configuration changes are required.
+
 ## [0.1.1] - 2026-12-08
 
 ### Added
