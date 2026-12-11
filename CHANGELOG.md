@@ -14,6 +14,11 @@ Requires go.laravel.com v0.3.0 (was v0.2.0).
 
 - **Breaking:** requires `go.laravel.com` v0.3.0 (was v0.2.0).
 
+### Security
+
+- Update the suggested Go toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0.
+  The minimum Go version remains 1.27.
+
 ### Migration from 0.1
 
 Before:
