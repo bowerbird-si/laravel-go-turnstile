@@ -198,9 +198,9 @@ purpose. Each one is a `diverged` row in [`parity.toml`](parity.toml) with a tes
   whether or not `rule.Required` is on the field.
 - **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 bytes of printable
   ASCII without spaces, fails with a validation message and no request.
-- **Messages come from Go.** Laravel for Go has no translator. The messages are `turnstile.Messages`,
-  chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and replaced through `Config.Messages` or
-  `Rule().Messages(...)`.
+- **Messages come from Go.** Laravel for Go has `go.laravel.com/lang`; this package does not read it
+  yet. The messages are `turnstile.Messages`, chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and
+  replaced through `Config.Messages` or `Rule().Messages(...)`.
 
 **Views**
 
@@ -259,7 +259,7 @@ or the secret of a prebuilt client.
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-turnstile` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-turnstile` | `go.laravel.com` v0.7.0 | v0.7.0 | v0.7.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->

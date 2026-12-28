@@ -164,9 +164,9 @@ the result PHP recorded and the port's own.
 - **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 bytes of printable
   ASCII without spaces, fails with a validation message and no request. PHP throws a `TypeError` on `null`
   and on an array, casts other scalars, and forwards a long string.
-- **Messages come from Go.** Laravel for Go has no translator. The messages are `turnstile.Messages`,
-  chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and replaced through `Config.Messages` or
-  `Rule().Messages(...)`.
+- **Messages come from Go.** Laravel for Go has `go.laravel.com/lang`; this package does not read it
+  yet. The messages are `turnstile.Messages`, chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and
+  replaced through `Config.Messages` or `Rule().Messages(...)`.
 
 **Views**
 
