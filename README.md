@@ -267,7 +267,7 @@ or the secret of a prebuilt client.
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-71 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
+72 tests · 146 PHP fixtures · 5 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
