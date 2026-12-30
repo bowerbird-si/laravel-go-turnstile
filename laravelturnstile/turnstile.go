@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -223,6 +224,8 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		return fmt.Errorf("laravelturnstile: %w", err)
 	}
 
+	_, pinned := app.Env().Lookup("TURNSTILE_LOCALE")
+	svc.translate = !pinned && maps.Equal(cfg.Messages, turnstile.EnglishMessages())
 	app.Services(svc)
 	app.Errors(web.Errors{DontFlash: slices.Clone(svc.dontFlash)})
 	app.Middleware(func(m *laravel.Middleware) {
@@ -234,6 +237,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 
 // service is what one application's Register builds. It is immutable.
 type service struct {
+	translate    bool
 	verifier     Verifier
 	siteKey      string
 	messages     turnstile.Messages

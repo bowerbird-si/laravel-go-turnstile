@@ -191,7 +191,7 @@ func TestFormFlowWithFake(t *testing.T) {
 
 	// The page carries the widget and the script tag.
 	client.Get("/contact").AssertOK().
-		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile mt-4" data-action="contact"></div>`).
+		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile mt-4" data-action="contact" data-language="en"></div>`).
 		AssertSee(`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`).
 		AssertSee(`site key: 1x00000000000000000000AA`)
 
@@ -256,6 +256,10 @@ func TestArabicAndCustomMessages(t *testing.T) {
 	})})
 	client.From("/contact").Post("/contact", form("hello", turnstiletest.DummyToken)).
 		AssertInvalidMessage(tokenField, arabicDuplicate)
+
+	client = newApp(t, appOptions{pkg: withFake(turnstiletest.New().Expire()), env: map[string]string{"APP_LOCALE": "ar_EG"}})
+	client.From("/contact").Post("/contact", form("hello", turnstiletest.DummyToken)).AssertInvalidMessage(tokenField, arabicDuplicate)
+	client.Get("/contact").AssertSee(`data-language="ar"`)
 
 	// TURNSTILE_LOCALE selects the language; a configure function can replace entries.
 	client = newApp(t, appOptions{

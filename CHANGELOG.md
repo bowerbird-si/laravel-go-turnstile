@@ -6,6 +6,21 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Laravel widgets and validation messages now follow the current language by default.
+
+### Migration from 0.4
+
+Before, the browser selected the widget language and messages defaulted to English.
+After upgrading, pass `data-language="auto"` and set `TURNSTILE_LOCALE=en` to retain those defaults.
+
+The widget uses the current [supported language](https://developers.cloudflare.com/turnstile/reference/supported-languages/).
+An explicit `data-language` wins. For unsupported languages, Cloudflare chooses the language.
+For validation, put the English message in Laravel’s language JSON file as the key.
+Without a translation, Arabic requests use the bundled Arabic text and other requests use English.
+Explicit messages and `TURNSTILE_LOCALE` take priority.
+
 ## [0.4.0] - 2026-12-28
 
 Requires `go.laravel.com` v0.7.0 (was v0.4.0).

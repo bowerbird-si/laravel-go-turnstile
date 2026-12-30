@@ -2,6 +2,14 @@
 
 Every setting of the Laravel for Go package and of the root client, with its default and the values it accepts.
 
+## Widget and message languages
+
+The widget uses the current [supported language](https://developers.cloudflare.com/turnstile/reference/supported-languages/).
+An explicit `data-language` wins. For unsupported languages, Cloudflare chooses the language.
+For validation, put the English message in Laravel’s language JSON file as the key.
+Without a translation, Arabic requests use the bundled Arabic text and other requests use English.
+Explicit messages and `TURNSTILE_LOCALE` take priority.
+
 ## Environment variables
 
 `laravelturnstile.New` reads these when the application starts. A blank value counts as unset.
@@ -12,7 +20,7 @@ Every setting of the Laravel for Go package and of the root client, with its def
 | `TURNSTILE_SECRET_KEY` | none | The secret key sent to Cloudflare. |
 | `TURNSTILE_HOSTNAMES` | none (any hostname) | Comma-separated hostnames; a successful verification must come from one of them. A blank value counts as unset; a value with an empty entry, such as `a,,b`, is a configuration error. |
 | `TURNSTILE_SEND_REMOTE_IP` | `false` | Send the visitor's IP address with each verification. |
-| `TURNSTILE_LOCALE` | `en` | The language of the messages: `ar` (or a tag such as `ar-EG` or `ar_EG`) for Arabic; any other value gives English. |
+| `TURNSTILE_LOCALE` | Request language | The language of the messages: `ar` (or a tag such as `ar-EG` or `ar_EG`) for Arabic; any other value gives English. |
 | `TURNSTILE_CONNECT_TIMEOUT` | `3s` | How long connecting to Cloudflare may take. |
 | `TURNSTILE_TIMEOUT` | `5s` | How long one attempt may take, reading the reply included. |
 | `TURNSTILE_TOTAL_TIMEOUT` | `10s` | How long one verification may take across all its attempts and waits. |

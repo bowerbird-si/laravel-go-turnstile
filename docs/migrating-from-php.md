@@ -90,7 +90,7 @@ See [Testing](testing.md).
 | --- | --- |
 | `'cf-turnstile-response' => ['required', new Turnstile]` | `rule.Field(&f.Turnstile, laravelturnstile.Rule())`; `rule.Required` is not needed |
 | (none) | `Rule().Action(...)`, `.CData(...)`, `.Hostnames(...)`, `.RemoteIP(...)`, `.SendRemoteIP(...)`, `.Messages(...)` |
-| `cloudflare-turnstile::errors.<code>` translations, `en` and `ar` | `turnstile.EnglishMessages()`, `turnstile.ArabicMessages()`; the locale comes from `TURNSTILE_LOCALE` |
+| `cloudflare-turnstile::errors.<code>` translations, `en` and `ar` | `turnstile.EnglishMessages()`, `turnstile.ArabicMessages()`; `TURNSTILE_LOCALE` overrides the current language |
 | Published translation overrides | `cfg.Messages`, or `Rule().Messages(...)` for one field |
 
 See [Laravel for Go](laravel.md#the-rule).
@@ -164,9 +164,7 @@ the result PHP recorded and the port's own.
 - **Only a token is sent.** A value that is not a string, or not a token of 1 to 2048 bytes of printable
   ASCII without spaces, fails with a validation message and no request. PHP throws a `TypeError` on `null`
   and on an array, casts other scalars, and forwards a long string.
-- **Messages come from Go.** Laravel for Go has `go.laravel.com/lang`; this package does not read it
-  yet. The messages are `turnstile.Messages`, chosen with `TURNSTILE_LOCALE` (`en` or `ar`) and
-  replaced through `Config.Messages` or `Rule().Messages(...)`.
+- **Language.** Laravel supplies the request language. Set `TURNSTILE_LOCALE` to pin the messages or supply custom messages on the rule or in the config.
 
 **Views**
 

@@ -384,7 +384,7 @@ id = "translations.override"
 upstream = "Locale selection and published translation overrides"
 status = "diverged"
 core = false
-reason = "Laravel for Go has no translator: the messages come from turnstile.Messages, chosen with TURNSTILE_LOCALE (en or ar) or replaced through Config.Messages and Rule.Messages."
+reason = "Laravel supplies the request language. Set `TURNSTILE_LOCALE` to pin the messages or supply custom messages on the rule or in the config."
 tests = [
   "laravelturnstile/conformance_test.go#validation_fail_multiple_codes_fallback_locale",
   "laravelturnstile/conformance_test.go#validation_fail_with_published_translation_override",

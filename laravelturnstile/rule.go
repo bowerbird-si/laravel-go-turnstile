@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"slices"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/validation"
 
 	"github.com/bowerbird-si/laravel-go-turnstile"
@@ -109,6 +110,13 @@ func (r ValidationRule) Validate(ctx context.Context, field validation.Field) er
 	messages := svc.messages
 	if r.messages != nil {
 		messages = r.messages
+	} else if svc.translate {
+		messages = turnstile.MessagesForLocale(lang.Locale(ctx))
+		for code, english := range svc.messages {
+			if translated := lang.Get(ctx, english); translated != english {
+				messages[code] = translated
+			}
+		}
 	}
 
 	token, code := submittedToken(field)

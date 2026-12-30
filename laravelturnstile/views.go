@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/vite"
 
 	"github.com/bowerbird-si/laravel-go-turnstile"
@@ -26,7 +27,7 @@ import (
 // PHP equivalent: <x-turnstile.scripts />.
 func (s *service) viewFuncs(ctx context.Context) template.FuncMap {
 	return template.FuncMap{
-		"turnstileWidget": s.widget,
+		"turnstileWidget": func(pairs ...string) (template.HTML, error) { return s.widget(ctx, pairs...) },
 		"turnstileScripts": func(pairs ...string) (template.HTML, error) {
 			attrs, err := attrPairs(pairs)
 			if err != nil {
@@ -50,13 +51,18 @@ func (s *service) viewFuncs(ctx context.Context) template.FuncMap {
 //	{{ turnstileWidget "data-action" "login" "class" "mt-4" }}
 //
 // PHP equivalent: <x-turnstile />.
-func (s *service) widget(pairs ...string) (template.HTML, error) {
+func (s *service) widget(ctx context.Context, pairs ...string) (template.HTML, error) {
 	attrs, err := attrPairs(pairs)
 	if err != nil {
 		return "", err
 	}
 	if s.siteKey == "" {
 		return "", turnstile.ErrMissingSiteKey
+	}
+	if !slices.ContainsFunc(attrs, func(a turnstile.Attr) bool { return strings.EqualFold(a.Name, "data-language") }) {
+		if code := widgetLanguage(lang.Locale(ctx)); code != "" {
+			attrs = append(attrs, turnstile.Attr{Name: "data-language", Value: code})
+		}
 	}
 	return turnstile.Widget(s.siteKey, attrs...)
 }
@@ -71,4 +77,18 @@ func attrPairs(pairs []string) ([]turnstile.Attr, error) {
 		attrs = append(attrs, turnstile.Attr{Name: pairs[i], Value: pairs[i+1]})
 	}
 	return attrs, nil
+}
+
+// https://developers.cloudflare.com/turnstile/reference/supported-languages/
+func widgetLanguage(locale string) string {
+	tag := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
+	if tag == "zh-tw" || tag == "zh-hant" || strings.HasPrefix(tag, "zh-hant-") {
+		return "zh-tw"
+	}
+	base, _, _ := strings.Cut(tag, "-")
+	switch base {
+	case "ar", "bg", "zh", "hr", "cs", "da", "nl", "en", "fa", "fi", "fr", "de", "el", "he", "hi", "hu", "id", "it", "ja", "tlh", "ko", "lt", "ms", "nb", "pl", "pt", "ro", "ru", "sr", "sk", "sl", "es", "sw", "sv", "tl", "th", "tr", "uk", "vi":
+		return base
+	}
+	return ""
 }

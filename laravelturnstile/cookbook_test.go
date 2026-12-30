@@ -67,7 +67,7 @@ func TestCookbookLaravelContactForm(t *testing.T) {
 
 	// The widget carries the action the rule expects.
 	client.Get("/contact").AssertOK().
-		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" data-action="contact"></div>`).
+		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" data-action="contact" data-language="en"></div>`).
 		AssertSee(`api.js" async defer></script>`)
 
 	post := func(fields url.Values) *webtest.Response {
@@ -326,7 +326,7 @@ func TestCookbookSharedChallengeField(t *testing.T) {
 	}, laraveltest.Env(map[string]string{"TURNSTILE_SITE_KEY": testSiteKey}))
 
 	client.Get("/challenge").AssertOK().
-		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" data-response-field-name="challenge"></div>`).
+		AssertSee(`<div data-sitekey="1x00000000000000000000AA" class="cf-turnstile" data-response-field-name="challenge" data-language="en"></div>`).
 		AssertSee(`api.js" async defer></script>`)
 
 	post := func(fields url.Values) *webtest.Response {
